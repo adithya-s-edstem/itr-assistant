@@ -43,8 +43,8 @@ export function AboutScreen() {
             onChange={(yes) => update({ personal: { residentialStatus: yes ? "RES" : "NRI" } })}
           />
           <Explainer label="Why we ask">
-            Where you lived decides your “residential status”, which affects which form
-            you file. If you spent most of the year in India, choose the first option.
+            Where you lived decides your “residential status”, which affects which form you file. If
+            you spent most of the year in India, choose the first option.
           </Explainer>
         </div>
 
@@ -53,7 +53,9 @@ export function AboutScreen() {
             <span className="field-label">Which best describes you?</span>
             <select
               value={p.residentialStatus}
-              onChange={(e) => update({ personal: { residentialStatus: e.target.value as ResidentialStatus } })}
+              onChange={(e) =>
+                update({ personal: { residentialStatus: e.target.value as ResidentialStatus } })
+              }
             >
               <option value="NRI">I lived abroad for most of the year</option>
               <option value="RNOR">I recently moved back to India</option>

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { validatePersonalInfo, PAN_REGEX } from "./validate";
 import { buildItrExport } from "./export";
 import { emptyReturn, type TaxReturn } from "../model/return";

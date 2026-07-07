@@ -35,10 +35,7 @@ export function salaryIncome(
  *  - Let-out (LOP): NAV = rent - municipal taxes; 30% standard deduction; less
  *    interest (no cap).
  */
-export function housePropertyIncome(
-  hp: HouseProperty,
-  regime: Regime,
-): number {
+export function housePropertyIncome(hp: HouseProperty, regime: Regime): number {
   if (hp.type === "SOP") {
     if (regime === "new") return 0;
     return -Math.min(hp.homeLoanInterest, HOUSE_PROPERTY_LOSS_CAP);
@@ -49,10 +46,7 @@ export function housePropertyIncome(
 }
 
 /** Aggregate income across all house properties, capping net loss set-off. */
-export function totalHousePropertyIncome(
-  properties: HouseProperty[],
-  regime: Regime,
-): number {
+export function totalHousePropertyIncome(properties: HouseProperty[], regime: Regime): number {
   const total = properties.reduce((sum, hp) => sum + housePropertyIncome(hp, regime), 0);
   return total < 0 ? Math.max(total, -HOUSE_PROPERTY_LOSS_CAP) : total;
 }
@@ -100,7 +94,5 @@ export function aggregateNormalIncome(
 }
 
 export function otherSourcesIncome(other: OtherSourcesIncome): number {
-  return (
-    other.savingsInterest + other.fixedDepositInterest + other.dividends + other.other
-  );
+  return other.savingsInterest + other.fixedDepositInterest + other.dividends + other.other;
 }

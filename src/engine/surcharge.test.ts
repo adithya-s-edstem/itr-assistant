@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { computeSurcharge } from "./surcharge";
 import { slabTax } from "./slabTax";
 import { computeReturn } from "./computeReturn";
@@ -46,9 +46,7 @@ describe("computeSurcharge — plain high income, no capital gains", () => {
     const normalTax = slabAt(6000000); // 13,80,000
     expect(normalTax).toBe(1380000);
     // taxableNormal 60L: min(60L, 50L threshold) = 50L → slab tax at 50L, as before.
-    expect(computeSurcharge(normalTax, 6000000, NO_CG, NO_LOTS, 6000000, NEW, slabAt)).toBe(
-      138000,
-    );
+    expect(computeSurcharge(normalTax, 6000000, NO_CG, NO_LOTS, 6000000, NEW, slabAt)).toBe(138000);
   });
 });
 
@@ -206,9 +204,7 @@ describe("computeReturn — end-to-end 111A surcharge cap (#17)", () => {
     //   total liability = 25,80,000 + 30,00,000 + 10,95,000 + 2,67,000 = 69,42,000.
     const r = emptyReturn("2026-27");
     r.otherSources.other = 10000000;
-    r.capitalGains = [
-      { id: "1", section: "111A", gain: 15000000, saleDate: "2025-08-01" },
-    ];
+    r.capitalGains = [{ id: "1", section: "111A", gain: 15000000, saleDate: "2025-08-01" }];
     const c = computeReturn(r);
     expect(c.new.tax.slabTax).toBe(2580000);
     expect(c.new.tax.capitalGainsTax).toBe(3000000);

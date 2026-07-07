@@ -183,8 +183,7 @@ export function mapChapterVIA(ret: TaxReturn, comp: RegimeComputation) {
   const usrOther = cfg.allowsChapterVIA ? d.other : 0;
   const usr80TTA = cfg.allowsChapterVIA && !isSenior ? d.s80TTA : 0;
   const usr80TTB = cfg.allowsChapterVIA && isSenior ? d.s80TTB : 0;
-  const usrTotal =
-    usr80C + usr80CCD1B + rawNps + usr80D + usr80G + usrOther + usr80TTA + usr80TTB;
+  const usrTotal = usr80C + usr80CCD1B + rawNps + usr80D + usr80G + usrOther + usr80TTA + usr80TTB;
 
   return {
     DeductUndChapVIA: {

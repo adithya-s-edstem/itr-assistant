@@ -17,7 +17,10 @@ import { hraExemption, type HraInputs } from "./hra";
  * @param hra HRA inputs, or `null` when the user isn't claiming HRA.
  * @param otherExemptAllowances manually-entered exempt allowances (LTA, etc.).
  */
-export function totalExemptAllowances(hra: HraInputs | null, otherExemptAllowances: number): number {
+export function totalExemptAllowances(
+  hra: HraInputs | null,
+  otherExemptAllowances: number,
+): number {
   const hraExempt = hra ? hraExemption(hra) : 0;
   return hraExempt + Math.round(Math.max(0, otherExemptAllowances));
 }

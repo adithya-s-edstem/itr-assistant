@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { mapItr1 } from "./itr1";
 import { computeReturn } from "../../engine/computeReturn";
 import { buildItrExport } from "../export";

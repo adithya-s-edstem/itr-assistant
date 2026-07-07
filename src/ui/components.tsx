@@ -100,7 +100,15 @@ interface TextInputProps {
   onChange: (value: string) => void;
 }
 
-export function TextInput({ label, hint, value, placeholder, type = "text", autoFocus, onChange }: TextInputProps) {
+export function TextInput({
+  label,
+  hint,
+  value,
+  placeholder,
+  type = "text",
+  autoFocus,
+  onChange,
+}: TextInputProps) {
   return (
     <Field label={label} hint={hint}>
       <input
@@ -161,7 +169,12 @@ interface ChoiceCardsProps<T extends string> {
 }
 
 /** A grid of large selectable cards, used for gates and pickers. */
-export function ChoiceCards<T extends string>({ options, selected, multiple, onToggle }: ChoiceCardsProps<T>) {
+export function ChoiceCards<T extends string>({
+  options,
+  selected,
+  multiple,
+  onToggle,
+}: ChoiceCardsProps<T>) {
   return (
     <div className="choice-cards">
       {options.map((o) => {
@@ -176,12 +189,20 @@ export function ChoiceCards<T extends string>({ options, selected, multiple, onT
             aria-checked={isSel}
             onClick={() => onToggle(o.value)}
           >
-            {o.emoji && <span className="choice-emoji" aria-hidden>{o.emoji}</span>}
+            {o.emoji && (
+              <span className="choice-emoji" aria-hidden>
+                {o.emoji}
+              </span>
+            )}
             <span className="choice-text">
               <span className="choice-label">{o.label}</span>
               {o.hint && <span className="choice-hint">{o.hint}</span>}
             </span>
-            {multiple && <span className="choice-check" aria-hidden>{isSel ? "✓" : ""}</span>}
+            {multiple && (
+              <span className="choice-check" aria-hidden>
+                {isSel ? "✓" : ""}
+              </span>
+            )}
           </button>
         );
       })}
@@ -193,7 +214,13 @@ export function ChoiceCards<T extends string>({ options, selected, multiple, onT
 export function ProgressBar({ fraction }: { fraction: number }) {
   const pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
   return (
-    <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+    <div
+      className="progress"
+      role="progressbar"
+      aria-valuenow={pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
       <div className="progress-fill" style={{ width: `${pct}%` }} />
     </div>
   );

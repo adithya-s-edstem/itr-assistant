@@ -64,11 +64,7 @@ function isValidIsoDate(s: string): boolean {
   const day = Number(m[3]);
   // Round-trip through UTC so out-of-range parts (e.g. 2020-02-30) are rejected.
   const dt = new Date(Date.UTC(year, month - 1, day));
-  return (
-    dt.getUTCFullYear() === year &&
-    dt.getUTCMonth() === month - 1 &&
-    dt.getUTCDate() === day
-  );
+  return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day;
 }
 
 /** True when the ISO date `s` is later than the current instant. */

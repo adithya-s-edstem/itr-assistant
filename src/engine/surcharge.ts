@@ -124,8 +124,7 @@ export function computeSurcharge(
   // capped at the threshold (see the doc comment — when CG crosses the threshold,
   // slab income is below it and slabTaxAt(threshold) would be phantom tax), plus
   // the LTCG-112 tax that survives the peel-back above.
-  const normalPoolAtThreshold =
-    slabTaxAt(Math.min(taxableNormal, threshold)) + ltcg112AtThreshold;
+  const normalPoolAtThreshold = slabTaxAt(Math.min(taxableNormal, threshold)) + ltcg112AtThreshold;
   const surchargeAtThreshold =
     normalPoolAtThreshold * lowerNormalRate + cappedCgTaxAtThreshold * lowerCappedRate;
   const taxAtThreshold = normalPoolAtThreshold + cappedCgTaxAtThreshold;

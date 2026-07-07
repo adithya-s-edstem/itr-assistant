@@ -23,6 +23,9 @@ in-app prompt for it is not built yet. See the threat-model note in
 
 ## Running it
 
+Built with **React + Vite+** (`vite-plus`) on **TypeScript 6**; the tax engine is
+tested with **Vitest**.
+
 ```bash
 npm install
 npm run dev       # start the app (http://localhost:5173)

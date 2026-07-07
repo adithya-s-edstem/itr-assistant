@@ -46,7 +46,7 @@ function subtle(): SubtleCrypto {
   return c;
 }
 
-function getRandomValues<T extends ArrayBufferView>(arr: T): T {
+function getRandomValues<T extends ArrayBufferView<ArrayBuffer>>(arr: T): T {
   const c = globalThis.crypto as Crypto | undefined;
   if (!c?.getRandomValues) {
     throw new Error("Web Crypto (crypto.getRandomValues) is unavailable.");
@@ -120,9 +120,7 @@ export async function deriveKeyFromPassphrase(
 }
 
 /** How the caller wants the key described in the resulting envelope. */
-export type KdfMeta =
-  | { kdf: "raw" }
-  | { kdf: "pbkdf2"; salt: Uint8Array; iterations: number };
+export type KdfMeta = { kdf: "raw" } | { kdf: "pbkdf2"; salt: Uint8Array; iterations: number };
 
 /** Encrypt a JSON-serialisable value into a self-describing envelope. */
 export async function encryptJson(

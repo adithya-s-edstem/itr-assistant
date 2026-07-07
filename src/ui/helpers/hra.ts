@@ -24,10 +24,6 @@ export interface HraInputs {
 export function hraExemption({ hraReceived, rentPaid, basicSalary, metro }: HraInputs): number {
   const byPercent = (metro ? 0.5 : 0.4) * Math.max(0, basicSalary);
   const byRent = rentPaid - 0.1 * Math.max(0, basicSalary);
-  const exempt = Math.min(
-    Math.max(0, hraReceived),
-    Math.max(0, byRent),
-    Math.max(0, byPercent),
-  );
+  const exempt = Math.min(Math.max(0, hraReceived), Math.max(0, byRent), Math.max(0, byPercent));
   return Math.round(Math.max(0, exempt));
 }

@@ -69,8 +69,7 @@ export const useReturnStore = create<ReturnStore>()(
       flow: {},
       step: 0,
       setStep: (step) => set({ step }),
-      setAssessmentYear: (ay) =>
-        set((s) => ({ ret: { ...s.ret, assessmentYear: ay } })),
+      setAssessmentYear: (ay) => set((s) => ({ ret: { ...s.ret, assessmentYear: ay } })),
       update: (patch) => set((s) => ({ ret: mergeReturn(s.ret, patch) })),
       setFlow: (patch) => set((s) => ({ flow: { ...s.flow, ...patch } })),
       setReturn: (ret) => set({ ret }),

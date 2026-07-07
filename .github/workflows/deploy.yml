@@ -20,12 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@v1
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run build
+          node-version: "24"
+          cache: true
+      - run: vp install
+      - run: vp run build # tsc -b && vp build (typecheck-gated production build)
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

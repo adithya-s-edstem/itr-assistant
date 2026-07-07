@@ -35,7 +35,9 @@ export function SalaryScreen() {
   // and persist the raw inputs so a later revisit rehydrates them.
   function writeExempt(nextHra: HraInputs, nextUseHra: boolean | undefined, nextOther: number) {
     setFlow({ salaryExempt: { useHra: nextUseHra, hra: nextHra, otherExempt: nextOther } });
-    update({ salary: { exemptAllowances: totalExemptAllowances(nextUseHra ? nextHra : null, nextOther) } });
+    update({
+      salary: { exemptAllowances: totalExemptAllowances(nextUseHra ? nextHra : null, nextOther) },
+    });
   }
 
   function recomputeHra(next: HraInputs) {
@@ -59,9 +61,9 @@ export function SalaryScreen() {
       title="How much did your job pay you?"
       intro={
         <p className="muted small">
-          Type these figures in yourself from your Form 16 or payslip — there's no
-          automatic Form 16, AIS or bank/broker import, and HRA/LTA exemptions are
-          the amounts you provide (the calculator below is just an aid).
+          Type these figures in yourself from your Form 16 or payslip — there's no automatic Form
+          16, AIS or bank/broker import, and HRA/LTA exemptions are the amounts you provide (the
+          calculator below is just an aid).
         </p>
       }
     >
@@ -70,10 +72,12 @@ export function SalaryScreen() {
           label="Total salary for the year, before tax"
           value={salary.grossSalary}
           autoFocus
-          hint={<Explainer label="Where do I find this?">
-            It's the “Gross Salary” on your Form 16 (Part B) — your pay including bonuses
-            and perks, before any tax was taken out.
-          </Explainer>}
+          hint={
+            <Explainer label="Where do I find this?">
+              It's the “Gross Salary” on your Form 16 (Part B) — your pay including bonuses and
+              perks, before any tax was taken out.
+            </Explainer>
+          }
           onChange={(v) => update({ salary: { grossSalary: v } })}
         />
 
@@ -81,8 +85,8 @@ export function SalaryScreen() {
           <span className="field-label">Do you rent a home and get HRA in your salary?</span>
           <YesNo value={useHra} onChange={toggleHra} />
           <Explainer label="What's HRA?">
-            House Rent Allowance is a part of many salaries. If you pay rent, some of it
-            is tax-free. Answer yes and we'll work out the tax-free amount for you.
+            House Rent Allowance is a part of many salaries. If you pay rent, some of it is
+            tax-free. Answer yes and we'll work out the tax-free amount for you.
           </Explainer>
         </div>
 
@@ -124,40 +128,46 @@ export function SalaryScreen() {
         <MoneyInput
           label="Other tax-free allowances, e.g. LTA (leave blank if none)"
           value={otherExempt}
-          hint={<Explainer label="What goes here?">
-            Any exempt allowance other than HRA — most commonly Leave Travel Allowance
-            (LTA). We don't work these out for you: enter the exempt amount from your
-            Form 16 / payslip. It's added to the HRA figure above and subtracted from
-            your taxable salary.
-          </Explainer>}
+          hint={
+            <Explainer label="What goes here?">
+              Any exempt allowance other than HRA — most commonly Leave Travel Allowance (LTA). We
+              don't work these out for you: enter the exempt amount from your Form 16 / payslip.
+              It's added to the HRA figure above and subtracted from your taxable salary.
+            </Explainer>
+          }
           onChange={changeOther}
         />
 
         {salary.exemptAllowances > 0 && (
           <p className="result-hint">
-            Total tax-free allowances we'll subtract: <strong>{formatINR(salary.exemptAllowances)}</strong>
+            Total tax-free allowances we'll subtract:{" "}
+            <strong>{formatINR(salary.exemptAllowances)}</strong>
           </p>
         )}
 
         <MoneyInput
           label="Professional tax paid (leave blank if unsure)"
           value={salary.professionalTax}
-          hint={<Explainer>
-            A small tax some state governments deduct from salaries (often ₹200/month).
-            Only helps under the older tax option. If you don't know, leave it blank.
-          </Explainer>}
+          hint={
+            <Explainer>
+              A small tax some state governments deduct from salaries (often ₹200/month). Only helps
+              under the older tax option. If you don't know, leave it blank.
+            </Explainer>
+          }
           onChange={(v) => update({ salary: { professionalTax: v } })}
         />
 
         <MoneyInput
           label="Employer's contribution to your NPS (leave blank if none)"
           value={d.s80CCD2}
-          hint={<Explainer label="What's this?">
-            If your employer pays into your National Pension System (NPS) account, that
-            amount is tax-free under both tax options (Section 80CCD(2)) — up to 14% of
-            your basic salary under the new option (10% under the old). Enter your basic
-            salary below so we can apply the limit.
-          </Explainer>}
+          hint={
+            <Explainer label="What's this?">
+              If your employer pays into your National Pension System (NPS) account, that amount is
+              tax-free under both tax options (Section 80CCD(2)) — up to 14% of your basic salary
+              under the new option (10% under the old). Enter your basic salary below so we can
+              apply the limit.
+            </Explainer>
+          }
           onChange={(v) => update({ deductions: { s80CCD2: v } })}
         />
 

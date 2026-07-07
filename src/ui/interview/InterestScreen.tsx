@@ -7,23 +7,31 @@ export function InterestScreen() {
   const other = useReturnStore((s) => s.ret.otherSources);
   const update = useReturnStore((s) => s.update);
 
-  const total = sumAmounts([other.savingsInterest, other.fixedDepositInterest, other.dividends, other.other]);
+  const total = sumAmounts([
+    other.savingsInterest,
+    other.fixedDepositInterest,
+    other.dividends,
+    other.other,
+  ]);
 
   return (
     <Screen
       eyebrow="Interest & dividends"
       title="What did your savings and investments earn?"
-      intro={<p>Enter what you can find — your bank app and broker statement have these numbers.</p>}
+      intro={
+        <p>Enter what you can find — your bank app and broker statement have these numbers.</p>
+      }
     >
       <div className="stack">
         <MoneyInput
           label="Interest from your savings bank account"
           value={other.savingsInterest}
-          hint={<Explainer label="Good news">
-            Up to ₹10,000 of savings-account interest is tax-free under the older option
-            (₹50,000 on all interest for senior citizens) — we apply whichever fits
-            automatically.
-          </Explainer>}
+          hint={
+            <Explainer label="Good news">
+              Up to ₹10,000 of savings-account interest is tax-free under the older option (₹50,000
+              on all interest for senior citizens) — we apply whichever fits automatically.
+            </Explainer>
+          }
           onChange={(v) =>
             // We declare the maximum 80TTA (savings only) and 80TTB (all interest,
             // seniors) claims; the engine caps each to the statutory limit and the
@@ -61,7 +69,9 @@ export function InterestScreen() {
         />
 
         {total > 0 && (
-          <p className="result-hint">Total from interest & dividends: <strong>{formatINR(total)}</strong></p>
+          <p className="result-hint">
+            Total from interest & dividends: <strong>{formatINR(total)}</strong>
+          </p>
         )}
       </div>
     </Screen>

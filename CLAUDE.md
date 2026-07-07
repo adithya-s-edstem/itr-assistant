@@ -8,16 +8,28 @@ A **fully-offline, client-only** web app for preparing Indian income tax returns
 
 ## Commands
 
+The toolchain is **Vite+** (`vite-plus`, aliased `vp`) on **TypeScript 6**. The npm
+scripts wrap `vp`, so keep using them:
+
 ```bash
-npm run dev        # Vite dev server at http://localhost:5173
-npm test           # run the full Vitest suite once
-npm run test:watch # watch mode
-npm run build      # tsc -b && vite build → dist/
-npm run typecheck  # type-check only (tsc -b --noEmit)
+npm run dev        # vp dev — dev server at http://localhost:5173
+npm test           # vp test run — full Vitest suite once
+npm run test:watch # vp test — watch mode
+npm run build      # tsc -b && vp build → dist/
+npm run typecheck  # tsc -b --noEmit (this is the CI type-check gate)
 ```
 
-Run a single test file: `npx vitest run src/engine/slabTax.test.ts`
-Run tests matching a name: `npx vitest run -t "surcharge"`
+Run a single test file: `npx vp test run src/engine/slabTax.test.ts`
+Run tests matching a name: `npx vp test run -t "surcharge"`
+
+`npx vp check` runs format + lint + type-check together (type-aware, configured in
+`vite.config.ts`). `npm run typecheck` (`tsc -b --noEmit`) is the authoritative
+type-check and matches CI.
+
+Run `vp config` once after cloning to install the Vite+ git hooks: the committed
+`.vite-hooks/pre-commit` runs `vp staged`, which applies `vp check --fix` to staged
+app code (globs in the `staged` block of `vite.config.ts`). `core.hooksPath` and the
+generated `.vite-hooks/_/` are per-clone and not committed.
 
 Deployment is automatic: pushing to `main` triggers `.github/workflows/deploy.yml`, which builds and publishes `dist/` to GitHub Pages. Because of that the Vite `base` is `/itr-assistant/` — keep it in sync with the repo/Pages path.
 
@@ -43,6 +55,7 @@ The codebase is deliberately layered so the tax logic is decoupled from React. D
 - Dates are ISO `yyyy-mm-dd` strings. Capital-gains rates split on the `rateChangeDate` (23-Jul-2024) from config — `pre`/`post` fields exist because the FY 2024-25 equity rules changed mid-year.
 - TypeScript is `strict` with `noUnusedLocals`/`noUnusedParameters` — dead locals/params fail the build.
 - Tests live next to the code they cover (`*.test.ts`) and run in the `node` environment.
+- Code is formatted with Oxfmt via Vite+; prose (`*.md`), the `.claude/` harness, and `dist/` are deliberately left unformatted (see `fmt.ignorePatterns` in `vite.config.ts`). A lint rule (`prefer-vite-plus-imports`) enforces importing from `vite-plus` rather than `vite`/`vitest` directly.
 
 ## Working via the issue harness
 

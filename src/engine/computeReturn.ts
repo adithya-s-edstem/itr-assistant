@@ -30,11 +30,7 @@ function roundToTen(amount: number): number {
  * config per regime (14% new / 10% old, non-government), and cannot exceed the
  * contribution actually made. The cap is floored to whole rupees.
  */
-function employerNpsDeduction(
-  basicSalary: number,
-  contribution: number,
-  rate: number,
-): number {
+function employerNpsDeduction(basicSalary: number, contribution: number, rate: number): number {
   const cap = Math.floor(Math.max(0, basicSalary) * rate);
   return Math.min(Math.max(0, contribution), cap);
 }
@@ -85,11 +81,7 @@ export interface ReturnComputation {
   savings: number;
 }
 
-function computeRegime(
-  ret: TaxReturn,
-  config: TaxConfig,
-  regime: Regime,
-): RegimeComputation {
+function computeRegime(ret: TaxReturn, config: TaxConfig, regime: Regime): RegimeComputation {
   const regimeCfg = config[regime];
 
   const salary = salaryIncome(ret.salary, regimeCfg, regime);
@@ -166,9 +158,7 @@ function computeRegime(
   // the applicable slab set (so senior/super-senior uplifts flow through). NRIs
   // and anyone whose normal income already exhausts the band get no adjustment.
   const basicExemption = slabs[0]?.rate === 0 ? (slabs[0].upTo ?? 0) : 0;
-  const unusedBasicExemption = isResident
-    ? Math.max(0, basicExemption - taxableNormal)
-    : 0;
+  const unusedBasicExemption = isResident ? Math.max(0, basicExemption - taxableNormal) : 0;
 
   const cg = computeCapitalGains(
     ret.capitalGains,
@@ -185,12 +175,7 @@ function computeRegime(
   // capital-gains tax. Rebate and marginal relief are mutually exclusive, and both
   // are available only to resident individuals.
   const rebate = rebate87A(totalIncome, normalTax, regimeCfg.rebate, isResident);
-  const marginalRelief = rebateMarginalRelief(
-    totalIncome,
-    normalTax,
-    regimeCfg.rebate,
-    isResident,
-  );
+  const marginalRelief = rebateMarginalRelief(totalIncome, normalTax, regimeCfg.rebate, isResident);
   const totalRebate = rebate + marginalRelief;
   const normalTaxAfterRebate = Math.max(0, normalTax - totalRebate);
 
@@ -247,8 +232,7 @@ export function computeReturn(ret: TaxReturn): ReturnComputation {
   const config = getConfig(ret.assessmentYear);
   const oldC = computeRegime(ret, config, "old");
   const newC = computeRegime(ret, config, "new");
-  const recommended: Regime =
-    newC.tax.totalLiability <= oldC.tax.totalLiability ? "new" : "old";
+  const recommended: Regime = newC.tax.totalLiability <= oldC.tax.totalLiability ? "new" : "old";
   const savings = Math.abs(oldC.tax.totalLiability - newC.tax.totalLiability);
   return {
     assessmentYear: ret.assessmentYear,

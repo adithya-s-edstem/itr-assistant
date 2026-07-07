@@ -6,10 +6,25 @@ type IncomeKind = "salary" | "house" | "investments" | "business" | "interest";
 
 const OPTIONS: Choice<IncomeKind>[] = [
   { value: "salary", emoji: "💼", label: "A job or salary", hint: "You were paid by an employer" },
-  { value: "interest", emoji: "🏦", label: "Interest or dividends", hint: "Savings, fixed deposits, shares" },
+  {
+    value: "interest",
+    emoji: "🏦",
+    label: "Interest or dividends",
+    hint: "Savings, fixed deposits, shares",
+  },
   { value: "house", emoji: "🏠", label: "Rent or a home loan", hint: "You own a house or flat" },
-  { value: "investments", emoji: "📈", label: "Sold shares or property", hint: "You made a profit selling something" },
-  { value: "business", emoji: "🧑‍💻", label: "Freelance or business", hint: "Self-employed or a small business" },
+  {
+    value: "investments",
+    emoji: "📈",
+    label: "Sold shares or property",
+    hint: "You made a profit selling something",
+  },
+  {
+    value: "business",
+    emoji: "🧑‍💻",
+    label: "Freelance or business",
+    hint: "Self-employed or a small business",
+  },
 ];
 
 const FLAG: Record<IncomeKind, keyof FlowState> = {
@@ -59,7 +74,9 @@ export function IncomeTypesScreen() {
       intro={<p>Pick everything that applies. We'll only ask about what you choose.</p>}
     >
       <ChoiceCards options={OPTIONS} selected={selected} multiple onToggle={toggle} />
-      <p className="muted small">Nothing here? You can still continue — some people file a nil return.</p>
+      <p className="muted small">
+        Nothing here? You can still continue — some people file a nil return.
+      </p>
     </Screen>
   );
 }

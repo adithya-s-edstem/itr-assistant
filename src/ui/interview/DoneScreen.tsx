@@ -36,7 +36,8 @@ export function DoneScreen() {
       {result ? (
         <>
           <p className="center muted">
-            We'll file this as <strong>{friendlyForm(result.selection.form)}</strong> — the right form for your situation.
+            We'll file this as <strong>{friendlyForm(result.selection.form)}</strong> — the right
+            form for your situation.
           </p>
 
           <div className="download-card">
@@ -49,9 +50,15 @@ export function DoneScreen() {
           </div>
 
           <ol className="next-steps">
-            <li>Go to <strong>incometax.gov.in</strong> and log in.</li>
-            <li>Open <strong>e-File → Income Tax Return</strong>.</li>
-            <li>Choose to <strong>upload a JSON file</strong>, and pick the file you just downloaded.</li>
+            <li>
+              Go to <strong>incometax.gov.in</strong> and log in.
+            </li>
+            <li>
+              Open <strong>e-File → Income Tax Return</strong>.
+            </li>
+            <li>
+              Choose to <strong>upload a JSON file</strong>, and pick the file you just downloaded.
+            </li>
             <li>Review the pre-filled details, then submit and e-verify.</li>
           </ol>
 
@@ -69,17 +76,17 @@ export function DoneScreen() {
         <div className="card warn">
           <h3>We can't build your file just yet</h3>
           <p>
-            Your tax is calculated correctly and you can see the full result on the
-            previous screen. The downloadable file for your particular situation
-            ({friendlyForm(safeForm(ret))}) isn't ready in this tool yet.
+            Your tax is calculated correctly and you can see the full result on the previous screen.
+            The downloadable file for your particular situation ({friendlyForm(safeForm(ret))})
+            isn't ready in this tool yet.
           </p>
           {error && <p className="muted small">{error}</p>}
         </div>
       )}
 
       <p className="disclaimer">
-        This tool prepares your return — it doesn't file it for you. You submit and verify
-        it on the government portal. It's a helpful aid, not professional tax advice.
+        This tool prepares your return — it doesn't file it for you. You submit and verify it on the
+        government portal. It's a helpful aid, not professional tax advice.
       </p>
     </div>
   );

@@ -22,27 +22,24 @@ export function DeductionsScreen() {
       title="Did you save or spend on things that cut your tax?"
       intro={
         <p>
-          Some savings and expenses lower your tax — but only under the older tax option.
-          Don't worry about which option is better; we compare both and pick the cheaper.
+          Some savings and expenses lower your tax — but only under the older tax option. Don't
+          worry about which option is better; we compare both and pick the cheaper.
         </p>
       }
     >
-      <YesNo
-        value={wants}
-        yesLabel="Yes, I had some"
-        noLabel="No / not sure"
-        onChange={setWants}
-      />
+      <YesNo value={wants} yesLabel="Yes, I had some" noLabel="No / not sure" onChange={setWants} />
 
       {wants && (
         <div className="stack" style={{ marginTop: 18 }}>
           <MoneyInput
             label="Savings & investments"
             value={d.s80C}
-            hint={<Explainer label="What counts?">
-              PPF, EPF, life insurance premiums, ELSS mutual funds, home loan principal,
-              and children's tuition fees. Counts up to ₹1.5 lakh (Section 80C).
-            </Explainer>}
+            hint={
+              <Explainer label="What counts?">
+                PPF, EPF, life insurance premiums, ELSS mutual funds, home loan principal, and
+                children's tuition fees. Counts up to ₹1.5 lakh (Section 80C).
+              </Explainer>
+            }
             onChange={(v) => update({ deductions: { s80C: v } })}
           />
           <MoneyInput

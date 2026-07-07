@@ -1,8 +1,5 @@
 import type { Deductions, OtherSourcesIncome } from "../model/return";
-import type {
-  ChapterVIACapsConfig,
-  InterestDeductionConfig,
-} from "../config/types";
+import type { ChapterVIACapsConfig, InterestDeductionConfig } from "../config/types";
 
 /**
  * Interest-income deduction under the old regime. 80TTA and 80TTB are mutually
@@ -24,8 +21,7 @@ function interestDeduction(
 ): number {
   const isSenior = isResident && age !== null && age >= cfg.s80TTB.minAge;
   if (isSenior) {
-    const totalInterest =
-      otherSources.savingsInterest + otherSources.fixedDepositInterest;
+    const totalInterest = otherSources.savingsInterest + otherSources.fixedDepositInterest;
     return Math.min(deductions.s80TTB, cfg.s80TTB.cap, totalInterest);
   }
   return Math.min(deductions.s80TTA, cfg.s80TTA, otherSources.savingsInterest);
@@ -59,9 +55,7 @@ function donationDeduction(
   grossTotalIncome: number,
   cfg: ChapterVIACapsConfig["s80G"],
 ): number {
-  const qualifyingLimit = Math.floor(
-    Math.max(0, grossTotalIncome) * cfg.qualifyingLimitRate,
-  );
+  const qualifyingLimit = Math.floor(Math.max(0, grossTotalIncome) * cfg.qualifyingLimitRate);
   return Math.min(Math.max(0, claimed), qualifyingLimit);
 }
 
@@ -114,13 +108,7 @@ export function chapterVIABreakdown(
   const s80CCD1B = Math.min(deductions.s80CCD1B, caps.s80CCD1B);
   const s80D = medicalInsuranceDeduction(deductions.s80D, caps.s80D, age);
   const s80G = donationDeduction(deductions.s80G, grossTotalIncome, caps.s80G);
-  const interest = interestDeduction(
-    deductions,
-    otherSources,
-    interestCfg,
-    age,
-    isResident,
-  );
+  const interest = interestDeduction(deductions, otherSources, interestCfg, age, isResident);
   const other = deductions.other;
   return {
     s80C,

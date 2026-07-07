@@ -7,7 +7,12 @@ export function PropertyScreen() {
   const update = useReturnStore((s) => s.update);
 
   function add() {
-    const hp: HouseProperty = { type: "SOP", annualRent: 0, municipalTaxes: 0, homeLoanInterest: 0 };
+    const hp: HouseProperty = {
+      type: "SOP",
+      annualRent: 0,
+      municipalTaxes: 0,
+      homeLoanInterest: 0,
+    };
     update({ houseProperties: [...houses, hp] });
   }
   function set(i: number, patch: Partial<HouseProperty>) {
@@ -56,18 +61,26 @@ export function PropertyScreen() {
           <MoneyInput
             label="Home loan interest you paid this year"
             value={hp.homeLoanInterest}
-            hint={<Explainer label="Where do I find this?">
-              Your bank's home loan statement shows the interest paid for the year (not
-              the principal). {hp.type === "SOP" && "For a home you live in, up to ₹2 lakh counts, and only under the older tax option."}
-            </Explainer>}
+            hint={
+              <Explainer label="Where do I find this?">
+                Your bank's home loan statement shows the interest paid for the year (not the
+                principal).{" "}
+                {hp.type === "SOP" &&
+                  "For a home you live in, up to ₹2 lakh counts, and only under the older tax option."}
+              </Explainer>
+            }
             onChange={(v) => set(i, { homeLoanInterest: v })}
           />
 
-          <button type="button" className="link danger" onClick={() => remove(i)}>Remove this property</button>
+          <button type="button" className="link danger" onClick={() => remove(i)}>
+            Remove this property
+          </button>
         </div>
       ))}
 
-      <button type="button" className="add-btn" onClick={add}>+ Add {houses.length ? "another" : "a"} property</button>
+      <button type="button" className="add-btn" onClick={add}>
+        + Add {houses.length ? "another" : "a"} property
+      </button>
     </Screen>
   );
 }

@@ -175,5 +175,5 @@ export function emptyReturn(assessmentYear: AssessmentYear): TaxReturn {
  */
 export function withReturnDefaults(persisted: Partial<TaxReturn> | undefined): TaxReturn {
   const ay = persisted?.assessmentYear ?? "2026-27";
-  return { ...emptyReturn(ay), ...(persisted ?? {}) };
+  return { ...emptyReturn(ay), ...persisted };
 }

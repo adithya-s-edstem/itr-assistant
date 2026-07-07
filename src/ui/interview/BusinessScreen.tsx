@@ -17,9 +17,9 @@ export function BusinessScreen() {
             onChange={(v) => update({ business: { isPresumptive: v } })}
           />
           <Explainer label="What's this?">
-            A shortcut for small freelancers and businesses: instead of detailed accounts,
-            you declare a fixed share of your income as profit. If you've never heard of
-            it, choose “No”.
+            A shortcut for small freelancers and businesses: instead of detailed accounts, you
+            declare a fixed share of your income as profit. If you've never heard of it, choose
+            “No”.
           </Explainer>
         </div>
 

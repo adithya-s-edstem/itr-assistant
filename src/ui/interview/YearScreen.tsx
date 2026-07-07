@@ -21,15 +21,11 @@ export function YearScreen() {
       title="Which year's income are we filing for?"
       intro={<p>Pick the year you earned the money — not the year you're filing in.</p>}
     >
-      <ChoiceCards
-        options={options}
-        selected={[ay]}
-        onToggle={(v) => setAy(v)}
-      />
+      <ChoiceCards options={options} selected={[ay]} onToggle={(v) => setAy(v)} />
       <Explainer label="Not sure which to pick?">
-        A “financial year” (FY) runs 1 April to 31 March. You file the return in the
-        following year, called the “assessment year” (AY). Most people filing now want
-        the most recent financial year — the top option.
+        A “financial year” (FY) runs 1 April to 31 March. You file the return in the following year,
+        called the “assessment year” (AY). Most people filing now want the most recent financial
+        year — the top option.
       </Explainer>
     </Screen>
   );

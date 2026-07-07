@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { computeReturn } from "./computeReturn";
 import { emptyReturn, type TaxReturn } from "../model/return";
 import type { AssessmentYear } from "../config/types";
@@ -103,11 +103,7 @@ describe("computeReturn — 87A rebate denied to non-residents", () => {
 
 describe("computeReturn — senior / super-senior basic exemption (old regime)", () => {
   /** Old-regime return earning `income` purely from other sources (no std deduction). */
-  function seniorReturn(
-    ay: AssessmentYear,
-    dateOfBirth: string,
-    income: number,
-  ): TaxReturn {
+  function seniorReturn(ay: AssessmentYear, dateOfBirth: string, income: number): TaxReturn {
     const r = emptyReturn(ay);
     r.personal.dateOfBirth = dateOfBirth;
     r.otherSources.other = income;
@@ -227,9 +223,7 @@ describe("computeReturn — regime recommendation with deductions", () => {
     expect(c.old.income.chapterVIA).toBe(250000);
     // Both regimes computed; recommendation is the cheaper liability
     expect(["old", "new"]).toContain(c.recommended);
-    expect(c.savings).toBe(
-      Math.abs(c.old.tax.totalLiability - c.new.tax.totalLiability),
-    );
+    expect(c.savings).toBe(Math.abs(c.old.tax.totalLiability - c.new.tax.totalLiability));
   });
 });
 
@@ -274,9 +268,7 @@ describe("computeReturn — 80CCD(2) employer NPS (allowed in BOTH regimes)", ()
     const withNps = computeReturn(npsReturn("2026-27", 2000000, 1000000, 150000));
     const without = computeReturn(npsReturn("2026-27", 2000000, 1000000, 0));
     expect(without.new.income.taxableNormal).toBe(1925000);
-    expect(without.new.income.taxableNormal - withNps.new.income.taxableNormal).toBe(
-      140000,
-    );
+    expect(without.new.income.taxableNormal - withNps.new.income.taxableNormal).toBe(140000);
     expect(without.new.tax.slabTax - withNps.new.tax.slabTax).toBe(28000);
   });
 
@@ -312,11 +304,7 @@ describe("computeReturn — 80CCD(2) employer NPS (allowed in BOTH regimes)", ()
 
 describe("computeReturn — 80TTB senior interest deduction (old regime)", () => {
   /** Old-regime return earning `savings` + `fd` interest, plus a claimed 80TTA/80TTB. */
-  function interestReturn(
-    dateOfBirth: string,
-    savings: number,
-    fd: number,
-  ): TaxReturn {
+  function interestReturn(dateOfBirth: string, savings: number, fd: number): TaxReturn {
     const r = emptyReturn("2025-26");
     r.personal.dateOfBirth = dateOfBirth;
     r.otherSources.savingsInterest = savings;
@@ -425,11 +413,7 @@ describe("computeReturn — business loss set-off (issue #9)", () => {
 // keeps the full gain.
 describe("computeReturn — basic-exemption set-off against CG (issue #16)", () => {
   /** Return whose only income is a single post-change capital-gains lot. */
-  function cgReturn(
-    ay: AssessmentYear,
-    section: "111A" | "112A" | "112",
-    gain: number,
-  ): TaxReturn {
+  function cgReturn(ay: AssessmentYear, section: "111A" | "112A" | "112", gain: number): TaxReturn {
     const r = emptyReturn(ay);
     r.capitalGains = [{ id: "g1", section, gain, saleDate: "2024-08-01" }];
     return r;
