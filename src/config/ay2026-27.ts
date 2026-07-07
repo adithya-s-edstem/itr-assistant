@@ -87,6 +87,8 @@ export const AY_2026_27: TaxConfig = {
       s80TTA: 10000,
       s80TTB: { cap: 50000, minAge: 60 },
     },
+    // 80C: ₹1,50,000; 80CCD(1B) additional NPS: ₹50,000.
+    chapterVIACaps: { s80C: 150000, s80CCD1B: 50000 },
   },
 
   capitalGains: {

@@ -100,7 +100,14 @@ export function validateItrJson(payload: unknown, schema?: object): ValidationRe
   return structuralCheck(payload);
 }
 
-/** Minimal shape check used when no official schema is loaded. */
+/**
+ * Structural check used when no official schema is loaded. It is *not* a substitute
+ * for the real schema (download it into `src/itr/schema/` and pass it in), but it
+ * catches a mapper that drops a whole required block — asserting the top-level `ITR`
+ * wrapper, a form object, and, for ITR-1, each schedule the portal expects
+ * (PersonalInfo with PAN, FilingStatus, income/tax computation, taxes paid, refund,
+ * verification).
+ */
 function structuralCheck(payload: unknown): ValidationResult {
   const errors: string[] = [];
   const p = payload as Record<string, unknown> | null;
@@ -108,8 +115,32 @@ function structuralCheck(payload: unknown): ValidationResult {
     return { valid: false, errors: ["Payload is not an object"] };
   }
   const itr = p.ITR as Record<string, unknown> | undefined;
-  if (!itr) errors.push("Missing top-level 'ITR' key");
-  const formKey = itr && (Object.keys(itr)[0] as string | undefined);
-  if (itr && !formKey) errors.push("ITR contains no form object");
+  if (!itr) {
+    errors.push("Missing top-level 'ITR' key");
+    return { valid: false, errors };
+  }
+  const formKey = Object.keys(itr)[0] as string | undefined;
+  if (!formKey) {
+    errors.push("ITR contains no form object");
+    return { valid: false, errors };
+  }
+
+  if (formKey === "ITR1") {
+    const form = itr.ITR1 as Record<string, unknown>;
+    const require = (path: string, present: boolean) => {
+      if (!present) errors.push(`ITR-1 is missing required block '${path}'`);
+    };
+    const personal = form.PersonalInfo as Record<string, unknown> | undefined;
+    require("PersonalInfo", !!personal);
+    require("PersonalInfo.PAN", !!(personal && personal.PAN));
+    require("Form_ITR1", !!form.Form_ITR1);
+    require("FilingStatus", !!form.FilingStatus);
+    require("ITR1_IncomeDeductions", !!form.ITR1_IncomeDeductions);
+    require("ITR1_TaxComputation", !!form.ITR1_TaxComputation);
+    require("TaxPaid", !!form.TaxPaid);
+    require("Refund", !!form.Refund);
+    require("Verification", !!form.Verification);
+  }
+
   return { valid: errors.length === 0, errors };
 }
