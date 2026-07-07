@@ -1,8 +1,8 @@
 name: Deploy to GitHub Pages
 
 on:
-  push:
-    branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -17,8 +17,6 @@ concurrency:
 
 jobs:
   build:
-    if: >-
-      vars.deploy == '1'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
