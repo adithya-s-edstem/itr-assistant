@@ -38,9 +38,12 @@ export function buildScreens(flow: FlowState): ScreenDef[] {
 
   if (flow.hasSalary) screens.push({ id: "salary", label: "Salary", node: <SalaryScreen /> });
   if (flow.hasHouse) screens.push({ id: "property", label: "Property", node: <PropertyScreen /> });
-  if (flow.hasInvestments) screens.push({ id: "investments", label: "Sales", node: <InvestmentsScreen /> });
-  if (flow.hasBusiness) screens.push({ id: "business", label: "Business", node: <BusinessScreen /> });
-  if (flow.hasOtherInterest) screens.push({ id: "interest", label: "Interest", node: <InterestScreen /> });
+  if (flow.hasInvestments)
+    screens.push({ id: "investments", label: "Sales", node: <InvestmentsScreen /> });
+  if (flow.hasBusiness)
+    screens.push({ id: "business", label: "Business", node: <BusinessScreen /> });
+  if (flow.hasOtherInterest)
+    screens.push({ id: "interest", label: "Interest", node: <InterestScreen /> });
 
   screens.push({ id: "deductions", label: "Tax-saving", node: <DeductionsScreen /> });
   screens.push({ id: "taxes-paid", label: "Tax paid", node: <TaxesPaidScreen /> });

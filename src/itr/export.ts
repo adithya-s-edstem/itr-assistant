@@ -24,9 +24,7 @@ export interface ExportResult {
 export function buildItrExport(ret: TaxReturn, schema?: object): ExportResult {
   const personal = validatePersonalInfo(ret.personal);
   if (!personal.valid) {
-    throw new Error(
-      `Cannot export: personal details are invalid. ${personal.errors.join("; ")}`,
-    );
+    throw new Error(`Cannot export: personal details are invalid. ${personal.errors.join("; ")}`);
   }
 
   // Export the normalized (trimmed) PAN/DOB that were validated, so a padded

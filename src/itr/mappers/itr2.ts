@@ -175,9 +175,7 @@ export function mapItr2(ret: TaxReturn, comp: RegimeComputation): unknown {
           TotIncUnderHeadSalaries: inc.salary,
         },
         ScheduleHP: {
-          PropertyDetails: ret.houseProperties.map((hp) =>
-            mapHouseProperty(hp, comp.regime),
-          ),
+          PropertyDetails: ret.houseProperties.map((hp) => mapHouseProperty(hp, comp.regime)),
           TotalIncomeChargeableUnHP: inc.houseProperty,
         },
         ScheduleCGFor23: mapCapitalGains(ret, comp),

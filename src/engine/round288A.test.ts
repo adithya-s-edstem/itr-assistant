@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { roundIncome288A } from "./round288A";
 
 describe("roundIncome288A — Section 288A ten-rupee rounding of total income", () => {

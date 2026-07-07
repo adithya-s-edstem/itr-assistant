@@ -8,7 +8,11 @@ import { netGain } from "../helpers/capitalGain";
 // Three plain options that map 1:1 to the special-rate sections the engine
 // supports — so the user never sees a code.
 const SALE_TYPES: Choice<CapitalGainEntry["section"]>[] = [
-  { value: "111A", label: "Shares / equity funds held under 1 year", hint: "Sold within 12 months of buying" },
+  {
+    value: "111A",
+    label: "Shares / equity funds held under 1 year",
+    hint: "Sold within 12 months of buying",
+  },
   { value: "112A", label: "Shares / equity funds held over 1 year", hint: "Sold after 12 months" },
   { value: "112", label: "Property, gold or other assets", hint: "Held long-term (over 2 years)" },
 ];
@@ -27,7 +31,9 @@ function GainCalculator({ onUse }: { onUse: (v: number) => void }) {
           Profit: <strong>{formatINR(gain)}</strong>
           {gain < 0 && <span className="muted small"> (a loss)</span>}
         </p>
-        <button type="button" className="secondary" onClick={() => onUse(gain)}>Use {formatINR(gain)}</button>
+        <button type="button" className="secondary" onClick={() => onUse(gain)}>
+          Use {formatINR(gain)}
+        </button>
       </div>
     </Explainer>
   );
@@ -82,29 +88,37 @@ export function InvestmentsScreen() {
 
           <div className="field">
             <span className="field-label">Date you sold it</span>
-            <input type="date" value={g.saleDate} onChange={(e) => set(i, { saleDate: e.target.value })} />
+            <input
+              type="date"
+              value={g.saleDate}
+              onChange={(e) => set(i, { saleDate: e.target.value })}
+            />
             <span className="field-hint">
               <Explainer label="Why the date matters">
-                Tax rules for shares changed in July 2024, so the sale date can change the
-                rate. Just enter the date on your sale statement.
+                Tax rules for shares changed in July 2024, so the sale date can change the rate.
+                Just enter the date on your sale statement.
               </Explainer>
             </span>
           </div>
 
-          <button type="button" className="link danger" onClick={() => remove(i)}>Remove this sale</button>
+          <button type="button" className="link danger" onClick={() => remove(i)}>
+            Remove this sale
+          </button>
         </div>
       ))}
 
-      <button type="button" className="add-btn" onClick={add}>+ Add {gains.length ? "another" : "a"} sale</button>
+      <button type="button" className="add-btn" onClick={add}>
+        + Add {gains.length ? "another" : "a"} sale
+      </button>
 
       <div className="subcard stack">
         <span className="field-label">Losses carried over from previous years</span>
         <p className="field-hint">
           <Explainer label="What's this?">
-            If an earlier year's return reported a capital loss you couldn't fully use,
-            you can carry it forward (up to eight years) and set it off against this
-            year's profits. A short-term loss offsets any profit; a long-term loss
-            offsets long-term profits only. Enter the amounts still unused.
+            If an earlier year's return reported a capital loss you couldn't fully use, you can
+            carry it forward (up to eight years) and set it off against this year's profits. A
+            short-term loss offsets any profit; a long-term loss offsets long-term profits only.
+            Enter the amounts still unused.
           </Explainer>
         </p>
         <MoneyInput

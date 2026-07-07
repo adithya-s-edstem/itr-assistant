@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { mapItr2 } from "./itr2";
 import { computeReturn } from "../../engine/computeReturn";
 import { buildItrExport } from "../export";
@@ -188,9 +188,7 @@ describe("mapItr2 — tax computation and taxes paid", () => {
     const tc = tti.ComputationOfTaxLiability;
     expect(tc.TaxPayableOnTI.TaxAtNormalRatesOnAggrInc).toBe(comp.tax.slabTax);
     expect(tc.TaxPayableOnTI.TaxAtSpecialRates).toBe(comp.tax.capitalGainsTax);
-    expect(tc.TaxPayableOnTI.TotalTaxOnIncome).toBe(
-      comp.tax.slabTax + comp.tax.capitalGainsTax,
-    );
+    expect(tc.TaxPayableOnTI.TotalTaxOnIncome).toBe(comp.tax.slabTax + comp.tax.capitalGainsTax);
     expect(tc.Rebate87A).toBe(comp.tax.rebate87A);
     expect(tc.Surcharge).toBe(comp.tax.surcharge);
     expect(tc.EducationCess).toBe(comp.tax.cess);
@@ -242,9 +240,7 @@ describe("buildItrExport — ITR-2 no longer throws", () => {
     const res = buildItrExport(r);
     expect(res.selection.form).toBe("ITR-2");
     expect(res.payload).toBeDefined();
-    expect((res.payload as any).ITR.ITR2.PartA_GEN1.FilingStatus.ResidentialStatus).toBe(
-      "NRI",
-    );
+    expect((res.payload as any).ITR.ITR2.PartA_GEN1.FilingStatus.ResidentialStatus).toBe("NRI");
     expect(res.validation.valid).toBe(true);
   });
 

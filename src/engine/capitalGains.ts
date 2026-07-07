@@ -117,12 +117,7 @@ export function computeCapitalGains(
   const lots: Lot[] = [];
   let stcLoss = 0;
   let ltcLoss = 0;
-  const classify = (
-    section: Lot["section"],
-    net: number,
-    rate: number,
-    long: boolean,
-  ) => {
+  const classify = (section: Lot["section"], net: number, rate: number, long: boolean) => {
     if (net > 0) lots.push({ section, amount: net, rate, long });
     else if (net < 0) {
       if (long) ltcLoss += -net;

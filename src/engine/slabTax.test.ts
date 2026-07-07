@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { slabTax } from "./slabTax";
 import { AY_2026_27 } from "../config/ay2026-27";
 

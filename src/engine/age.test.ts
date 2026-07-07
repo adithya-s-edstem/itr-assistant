@@ -1,10 +1,5 @@
-import { describe, expect, it } from "vitest";
-import {
-  ageForFinancialYear,
-  ageOn,
-  assessmentYearStart,
-  slabsForAge,
-} from "./age";
+import { describe, expect, it } from "vite-plus/test";
+import { ageForFinancialYear, ageOn, assessmentYearStart, slabsForAge } from "./age";
 import { AY_2025_26 } from "../config/ay2025-26";
 
 describe("ageOn", () => {

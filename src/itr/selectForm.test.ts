@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { selectForm } from "./selectForm";
 import { emptyReturn } from "../model/return";
 
@@ -21,9 +21,7 @@ describe("selectForm", () => {
   it("picks ITR-2 for larger capital gains", () => {
     const r = emptyReturn("2026-27");
     r.salary.grossSalary = 1200000;
-    r.capitalGains = [
-      { id: "1", section: "111A", gain: 300000, saleDate: "2025-06-01" },
-    ];
+    r.capitalGains = [{ id: "1", section: "111A", gain: 300000, saleDate: "2025-06-01" }];
     expect(selectForm(r).form).toBe("ITR-2");
   });
 
@@ -76,9 +74,7 @@ describe("selectForm", () => {
     // Total income = 59,25,000 > 50L. The old gross-salary-only proxy (40L) missed this.
     const r = emptyReturn("2026-27");
     r.salary.grossSalary = 4000000;
-    r.capitalGains = [
-      { id: "1", section: "111A", gain: 2000000, saleDate: "2025-06-01" },
-    ];
+    r.capitalGains = [{ id: "1", section: "111A", gain: 2000000, saleDate: "2025-06-01" }];
     const sel = selectForm(r);
     expect(sel.form).toBe("ITR-2");
     expect(sel.reasons).toContain("Total income exceeds Rs 50 lakh");

@@ -11,8 +11,8 @@ export function TaxesPaidScreen() {
       title="Has any tax already been paid for you?"
       intro={
         <p>
-          Often tax is deducted before you're even paid (called TDS). We subtract what's
-          already paid, so you only owe — or get back — the difference.
+          Often tax is deducted before you're even paid (called TDS). We subtract what's already
+          paid, so you only owe — or get back — the difference.
         </p>
       }
     >
@@ -20,10 +20,12 @@ export function TaxesPaidScreen() {
         <MoneyInput
           label="Tax deducted from your salary"
           value={t.tdsSalary}
-          hint={<Explainer label="Where do I find this?">
-            This is “TDS” — tax your employer already cut from your pay. It's on your
-            Form 16 and Form 26AS.
-          </Explainer>}
+          hint={
+            <Explainer label="Where do I find this?">
+              This is “TDS” — tax your employer already cut from your pay. It's on your Form 16 and
+              Form 26AS.
+            </Explainer>
+          }
           onChange={(v) => update({ taxesPaid: { tdsSalary: v } })}
         />
         <MoneyInput

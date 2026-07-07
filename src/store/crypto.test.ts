@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   decryptJson,
   deriveKeyFromPassphrase,
@@ -113,9 +113,7 @@ describe("crypto: raw-key (per-install fallback) round trip", () => {
     const env = await encryptJson(sampleStorageValue, await importRawKey(generateRawKeyBytes()), {
       kdf: "raw",
     });
-    await expect(
-      decryptJson(env, await importRawKey(generateRawKeyBytes())),
-    ).rejects.toBeDefined();
+    await expect(decryptJson(env, await importRawKey(generateRawKeyBytes()))).rejects.toBeDefined();
   });
 });
 

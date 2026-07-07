@@ -1,10 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { chapterVIABreakdown, totalChapterVIA } from "./deductions";
 import type { Deductions, OtherSourcesIncome } from "../model/return";
-import type {
-  ChapterVIACapsConfig,
-  InterestDeductionConfig,
-} from "../config/types";
+import type { ChapterVIACapsConfig, InterestDeductionConfig } from "../config/types";
 
 /** Matches the old-regime `interestDeduction` in every AY config. */
 const INTEREST_CFG: InterestDeductionConfig = {
@@ -53,9 +50,7 @@ describe("totalChapterVIA — 80TTA vs 80TTB interest deduction", () => {
       savingsInterest: 20000,
       fixedDepositInterest: 40000,
     };
-    expect(totalChapterVIA(deductions, other, GTI, CAPS, INTEREST_CFG, 65, true)).toBe(
-      50000,
-    );
+    expect(totalChapterVIA(deductions, other, GTI, CAPS, INTEREST_CFG, 65, true)).toBe(50000);
   });
 
   it("counts FD interest for 80TTB even with zero savings interest", () => {
@@ -63,9 +58,7 @@ describe("totalChapterVIA — 80TTA vs 80TTB interest deduction", () => {
     // cap). Under 80TTA they would have got ₹0, since 80TTA is savings-only.
     const deductions: Deductions = { ...NO_DEDUCTIONS, s80TTB: 50000 };
     const other: OtherSourcesIncome = { ...NO_OTHER, fixedDepositInterest: 40000 };
-    expect(totalChapterVIA(deductions, other, GTI, CAPS, INTEREST_CFG, 70, true)).toBe(
-      40000,
-    );
+    expect(totalChapterVIA(deductions, other, GTI, CAPS, INTEREST_CFG, 70, true)).toBe(40000);
   });
 
   it("limits a non-senior to 80TTA (savings only, ₹10,000 cap)", () => {
@@ -77,9 +70,7 @@ describe("totalChapterVIA — 80TTA vs 80TTB interest deduction", () => {
       savingsInterest: 8000,
       fixedDepositInterest: 40000,
     };
-    expect(totalChapterVIA(deductions, other, GTI, CAPS, INTEREST_CFG, 45, true)).toBe(
-      8000,
-    );
+    expect(totalChapterVIA(deductions, other, GTI, CAPS, INTEREST_CFG, 45, true)).toBe(8000);
   });
 
   it("denies 80TTB to a non-resident senior (falls back to 80TTA)", () => {
@@ -91,9 +82,7 @@ describe("totalChapterVIA — 80TTA vs 80TTB interest deduction", () => {
       savingsInterest: 30000,
       fixedDepositInterest: 30000,
     };
-    expect(totalChapterVIA(deductions, other, GTI, CAPS, INTEREST_CFG, 65, false)).toBe(
-      10000,
-    );
+    expect(totalChapterVIA(deductions, other, GTI, CAPS, INTEREST_CFG, 65, false)).toBe(10000);
   });
 
   it("uses 80TTA when age is unknown (null DOB)", () => {
@@ -103,9 +92,7 @@ describe("totalChapterVIA — 80TTA vs 80TTB interest deduction", () => {
       savingsInterest: 5000,
       fixedDepositInterest: 40000,
     };
-    expect(totalChapterVIA(deductions, other, GTI, CAPS, INTEREST_CFG, null, true)).toBe(
-      5000,
-    );
+    expect(totalChapterVIA(deductions, other, GTI, CAPS, INTEREST_CFG, null, true)).toBe(5000);
   });
 
   it("sums the interest deduction with the other capped components", () => {
@@ -120,9 +107,7 @@ describe("totalChapterVIA — 80TTA vs 80TTB interest deduction", () => {
       s80TTB: 50000,
     };
     const other: OtherSourcesIncome = { ...NO_OTHER, fixedDepositInterest: 60000 };
-    expect(totalChapterVIA(deductions, other, GTI, CAPS, INTEREST_CFG, 65, true)).toBe(
-      275000,
-    );
+    expect(totalChapterVIA(deductions, other, GTI, CAPS, INTEREST_CFG, 65, true)).toBe(275000);
   });
 });
 
@@ -131,42 +116,32 @@ describe("totalChapterVIA — 80D medical-insurance cap (issue #4)", () => {
     // Age 45 (< 60): the self/family limit is ₹25,000, so a ₹40,000 claim is
     // trimmed to ₹25,000. No other deductions → total ₹25,000.
     const deductions: Deductions = { ...NO_DEDUCTIONS, s80D: 40000 };
-    expect(totalChapterVIA(deductions, NO_OTHER, GTI, CAPS, INTEREST_CFG, 45, true)).toBe(
-      25000,
-    );
+    expect(totalChapterVIA(deductions, NO_OTHER, GTI, CAPS, INTEREST_CFG, 45, true)).toBe(25000);
   });
 
   it("allows a senior's 80D up to ₹50,000", () => {
     // Age 65 (≥ 60): the senior limit is ₹50,000, so a ₹50,000 claim passes in full.
     const deductions: Deductions = { ...NO_DEDUCTIONS, s80D: 50000 };
-    expect(totalChapterVIA(deductions, NO_OTHER, GTI, CAPS, INTEREST_CFG, 65, true)).toBe(
-      50000,
-    );
+    expect(totalChapterVIA(deductions, NO_OTHER, GTI, CAPS, INTEREST_CFG, 65, true)).toBe(50000);
   });
 
   it("caps a senior's 80D at ₹50,000 (₹70,000 → ₹50,000)", () => {
     const deductions: Deductions = { ...NO_DEDUCTIONS, s80D: 70000 };
-    expect(totalChapterVIA(deductions, NO_OTHER, GTI, CAPS, INTEREST_CFG, 65, true)).toBe(
-      50000,
-    );
+    expect(totalChapterVIA(deductions, NO_OTHER, GTI, CAPS, INTEREST_CFG, 65, true)).toBe(50000);
   });
 
   it("uses the non-senior ₹25,000 limit when age is unknown (null DOB)", () => {
     // A blank DOB cannot establish senior status, so the conservative ₹25,000
     // limit applies: ₹40,000 → ₹25,000.
     const deductions: Deductions = { ...NO_DEDUCTIONS, s80D: 40000 };
-    expect(
-      totalChapterVIA(deductions, NO_OTHER, GTI, CAPS, INTEREST_CFG, null, true),
-    ).toBe(25000);
+    expect(totalChapterVIA(deductions, NO_OTHER, GTI, CAPS, INTEREST_CFG, null, true)).toBe(25000);
   });
 
   it("applies the senior 80D limit regardless of residency (not residency-gated)", () => {
     // Unlike 80TTB, the 80D senior uplift has no residency condition: an NRI aged 65
     // still gets the ₹50,000 band, so ₹50,000 passes in full.
     const deductions: Deductions = { ...NO_DEDUCTIONS, s80D: 50000 };
-    expect(
-      totalChapterVIA(deductions, NO_OTHER, GTI, CAPS, INTEREST_CFG, 65, false),
-    ).toBe(50000);
+    expect(totalChapterVIA(deductions, NO_OTHER, GTI, CAPS, INTEREST_CFG, 65, false)).toBe(50000);
   });
 });
 
@@ -175,34 +150,28 @@ describe("totalChapterVIA — 80G donation qualifying limit (issue #4)", () => {
     // GTI ₹5,00,000 → qualifying limit = 10% = ₹50,000. A ₹1,00,000 donation is
     // trimmed to the ₹50,000 limit; no other deductions → total ₹50,000.
     const deductions: Deductions = { ...NO_DEDUCTIONS, s80G: 100000 };
-    expect(
-      totalChapterVIA(deductions, NO_OTHER, 500000, CAPS, INTEREST_CFG, 45, true),
-    ).toBe(50000);
+    expect(totalChapterVIA(deductions, NO_OTHER, 500000, CAPS, INTEREST_CFG, 45, true)).toBe(50000);
   });
 
   it("allows a donation below the 10% limit in full", () => {
     // GTI ₹10,00,000 → limit ₹1,00,000. A ₹40,000 donation is under the limit and
     // passes in full.
     const deductions: Deductions = { ...NO_DEDUCTIONS, s80G: 40000 };
-    expect(
-      totalChapterVIA(deductions, NO_OTHER, 1000000, CAPS, INTEREST_CFG, 45, true),
-    ).toBe(40000);
+    expect(totalChapterVIA(deductions, NO_OTHER, 1000000, CAPS, INTEREST_CFG, 45, true)).toBe(
+      40000,
+    );
   });
 
   it("floors the qualifying limit to whole rupees", () => {
     // GTI ₹9,55,555 → 10% = ₹95,555.5 → floored to ₹95,555. A ₹2,00,000 donation is
     // capped at that floored limit.
     const deductions: Deductions = { ...NO_DEDUCTIONS, s80G: 200000 };
-    expect(
-      totalChapterVIA(deductions, NO_OTHER, 955555, CAPS, INTEREST_CFG, 45, true),
-    ).toBe(95555);
+    expect(totalChapterVIA(deductions, NO_OTHER, 955555, CAPS, INTEREST_CFG, 45, true)).toBe(95555);
   });
 
   it("allows no 80G deduction when gross total income is zero", () => {
     const deductions: Deductions = { ...NO_DEDUCTIONS, s80G: 100000 };
-    expect(totalChapterVIA(deductions, NO_OTHER, 0, CAPS, INTEREST_CFG, 45, true)).toBe(
-      0,
-    );
+    expect(totalChapterVIA(deductions, NO_OTHER, 0, CAPS, INTEREST_CFG, 45, true)).toBe(0);
   });
 });
 
@@ -236,8 +205,7 @@ describe("chapterVIABreakdown — engine-allowed per-section itemisation (issue 
       other: 3000,
       total: 286000,
     });
-    const summed =
-      bd.s80C + bd.s80CCD1B + bd.s80D + bd.s80G + bd.s80CCD2 + bd.interest + bd.other;
+    const summed = bd.s80C + bd.s80CCD1B + bd.s80D + bd.s80G + bd.s80CCD2 + bd.interest + bd.other;
     expect(summed).toBe(bd.total);
   });
 });

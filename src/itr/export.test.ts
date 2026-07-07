@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildItrExport } from "./export";
 import { emptyReturn, type TaxReturn } from "../model/return";
 
@@ -37,9 +37,7 @@ describe("buildItrExport — ITR-2 (implemented per issue #6)", () => {
     // implemented, so this no longer throws the old "export pending" error.
     const r = baseReturn();
     r.salary.grossSalary = 1200000;
-    r.capitalGains = [
-      { id: "1", section: "111A", gain: 300000, saleDate: "2025-06-01" },
-    ];
+    r.capitalGains = [{ id: "1", section: "111A", gain: 300000, saleDate: "2025-06-01" }];
     const res = buildItrExport(r);
     expect(res.selection.form).toBe("ITR-2");
     expect((res.payload as any).ITR.ITR2).toBeDefined();

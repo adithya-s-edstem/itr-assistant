@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { totalExemptAllowances } from "./exemptAllowances";
 
 describe("totalExemptAllowances", () => {
@@ -18,7 +18,10 @@ describe("totalExemptAllowances", () => {
 
   it("returns just the HRA exemption when there are no other allowances", () => {
     expect(
-      totalExemptAllowances({ hraReceived: 50000, rentPaid: 300000, basicSalary: 600000, metro: true }, 0),
+      totalExemptAllowances(
+        { hraReceived: 50000, rentPaid: 300000, basicSalary: 600000, metro: true },
+        0,
+      ),
     ).toBe(50000);
   });
 

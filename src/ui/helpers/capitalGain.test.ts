@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { netGain, isLongTerm, sectionFor } from "./capitalGain";
 
 describe("netGain", () => {

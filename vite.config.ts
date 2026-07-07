@@ -1,5 +1,4 @@
-/// <reference types="vitest/config" />
-import { defineConfig } from "vite";
+import { defineConfig, lazyPlugins } from "vite-plus";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -7,9 +6,20 @@ import { VitePWA } from "vite-plugin-pwa";
 const base = "/itr-assistant/";
 
 export default defineConfig({
+  // Format app code with Oxfmt, but leave hand-maintained prose alone:
+  // README/CHANGELOG/CLAUDE.md, the .claude/ issue harness, and issue templates.
+  fmt: { ignorePatterns: ["**/*.md", "*.md", "dist/**"] },
+  lint: {
+    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    rules: { "vite-plus/prefer-vite-plus-imports": "error" },
+    // Full type-aware path: `vp check` runs format, lint, and type-check
+    // together. `tsc -b --noEmit` (the `typecheck` script) remains the CI
+    // gate and matches this, now that the repo is on TypeScript 6.
+    options: { typeAware: true, typeCheck: true },
+  },
   // Served from https://<user>.github.io/itr-assistant/ on GitHub Pages.
   base,
-  plugins: [
+  plugins: lazyPlugins(() => [
     react(),
     VitePWA({
       registerType: "autoUpdate",
@@ -46,7 +56,7 @@ export default defineConfig({
         ],
       },
     }),
-  ],
+  ]),
   test: {
     globals: true,
     environment: "node",

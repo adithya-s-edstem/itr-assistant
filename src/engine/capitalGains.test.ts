@@ -1,11 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { computeCapitalGains } from "./capitalGains";
 import { AY_2025_26 } from "../config/ay2025-26";
 import type { CapitalGainEntry } from "../model/return";
 
 const cg = AY_2025_26.capitalGains;
 
-function entry(e: Partial<CapitalGainEntry> & Pick<CapitalGainEntry, "section" | "gain" | "saleDate">): CapitalGainEntry {
+function entry(
+  e: Partial<CapitalGainEntry> & Pick<CapitalGainEntry, "section" | "gain" | "saleDate">,
+): CapitalGainEntry {
   return { id: "x", ...e };
 }
 

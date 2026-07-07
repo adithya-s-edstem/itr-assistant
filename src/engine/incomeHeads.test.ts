@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   aggregateNormalIncome,
   businessIncome,
@@ -8,7 +8,12 @@ import {
   totalHousePropertyIncome,
 } from "./incomeHeads";
 import { getConfig } from "../config";
-import type { BusinessIncome, HouseProperty, OtherSourcesIncome, SalaryIncome } from "../model/return";
+import type {
+  BusinessIncome,
+  HouseProperty,
+  OtherSourcesIncome,
+  SalaryIncome,
+} from "../model/return";
 
 // Standard deductions come from config: new AY 2026-27 = 75,000; old = 50,000.
 const NEW_CFG = getConfig("2026-27").new;
@@ -62,31 +67,56 @@ describe("salaryIncome", () => {
 
 describe("housePropertyIncome", () => {
   it("SOP old regime: allows interest as a loss capped at ₹2,00,000", () => {
-    const hp: HouseProperty = { type: "SOP", annualRent: 0, municipalTaxes: 0, homeLoanInterest: 250000 };
+    const hp: HouseProperty = {
+      type: "SOP",
+      annualRent: 0,
+      municipalTaxes: 0,
+      homeLoanInterest: 250000,
+    };
     // −min(2,50,000, 2,00,000) = −2,00,000.
     expect(housePropertyIncome(hp, "old")).toBe(-200000);
   });
 
   it("SOP old regime: below the cap, the full interest is a loss", () => {
-    const hp: HouseProperty = { type: "SOP", annualRent: 0, municipalTaxes: 0, homeLoanInterest: 150000 };
+    const hp: HouseProperty = {
+      type: "SOP",
+      annualRent: 0,
+      municipalTaxes: 0,
+      homeLoanInterest: 150000,
+    };
     expect(housePropertyIncome(hp, "old")).toBe(-150000);
   });
 
   it("SOP new regime: no interest deduction, income is nil", () => {
-    const hp: HouseProperty = { type: "SOP", annualRent: 0, municipalTaxes: 0, homeLoanInterest: 250000 };
+    const hp: HouseProperty = {
+      type: "SOP",
+      annualRent: 0,
+      municipalTaxes: 0,
+      homeLoanInterest: 250000,
+    };
     expect(housePropertyIncome(hp, "new")).toBe(0);
   });
 
   it("LOP: NAV less 30% standard deduction less interest", () => {
     // NAV = 5,00,000 − 50,000 municipal = 4,50,000; 30% std = 1,35,000;
     // − 1,00,000 interest → 4,50,000 − 1,35,000 − 1,00,000 = 2,15,000.
-    const hp: HouseProperty = { type: "LOP", annualRent: 500000, municipalTaxes: 50000, homeLoanInterest: 100000 };
+    const hp: HouseProperty = {
+      type: "LOP",
+      annualRent: 500000,
+      municipalTaxes: 50000,
+      homeLoanInterest: 100000,
+    };
     expect(housePropertyIncome(hp, "old")).toBe(215000);
   });
 
   it("LOP: interest above net annual value produces a loss (no cap at this stage)", () => {
     // NAV 3,00,000; 30% std 90,000; − 4,00,000 interest → 3,00,000 − 90,000 − 4,00,000 = −1,90,000.
-    const hp: HouseProperty = { type: "LOP", annualRent: 300000, municipalTaxes: 0, homeLoanInterest: 400000 };
+    const hp: HouseProperty = {
+      type: "LOP",
+      annualRent: 300000,
+      municipalTaxes: 0,
+      homeLoanInterest: 400000,
+    };
     expect(housePropertyIncome(hp, "old")).toBe(-190000);
   });
 });

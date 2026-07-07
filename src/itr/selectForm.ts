@@ -46,16 +46,14 @@ export function selectForm(ret: TaxReturn): FormSelection {
 
   const only112A = ret.capitalGains.every((e) => e.section === "112A");
   const smallCapitalGains =
-    ret.capitalGains.length === 0 ||
-    (only112A && cg.taxableGains <= ITR1_LTCG112A_CAP);
+    ret.capitalGains.length === 0 || (only112A && cg.taxableGains <= ITR1_LTCG112A_CAP);
 
   if (!smallCapitalGains) {
     reasons.push("Has capital gains beyond the ITR-1 allowance");
   }
 
   const letOutOrMultiple =
-    ret.houseProperties.length > 1 ||
-    ret.houseProperties.some((hp) => hp.type === "LOP");
+    ret.houseProperties.length > 1 || ret.houseProperties.some((hp) => hp.type === "LOP");
   if (ret.houseProperties.length > 1) reasons.push("More than one house property");
 
   const totalIncome = rec.income.totalIncome;
@@ -65,10 +63,7 @@ export function selectForm(ret: TaxReturn): FormSelection {
   if (nonResident) reasons.push("Not ordinarily resident / non-resident");
 
   const needsItr2 =
-    !smallCapitalGains ||
-    letOutOrMultiple ||
-    totalIncome > ITR1_INCOME_CAP ||
-    nonResident;
+    !smallCapitalGains || letOutOrMultiple || totalIncome > ITR1_INCOME_CAP || nonResident;
 
   if (needsItr2) {
     return { form: "ITR-2", reasons };

@@ -38,10 +38,7 @@ export function assessmentYearStart(financialYear: string): string {
  * 1 April is deemed to attain that age on the preceding 31 March, so they are
  * already that age on 1 April.
  */
-export function ageForFinancialYear(
-  dateOfBirth: string,
-  financialYear: string,
-): number | null {
+export function ageForFinancialYear(dateOfBirth: string, financialYear: string): number | null {
   if (!dateOfBirth || dateOfBirth.split("-").length !== 3) return null;
   return ageOn(dateOfBirth, assessmentYearStart(financialYear));
 }
