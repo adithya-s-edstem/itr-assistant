@@ -21,6 +21,23 @@ function roundToTen(amount: number): number {
   return Math.round(amount / 10) * 10;
 }
 
+/**
+ * Section 80CCD(2) — deduction for the employer's contribution to the employee's
+ * NPS account. Unlike the rest of Chapter VI-A, it is allowed under BOTH the old
+ * and the new regime, so it is applied regardless of `allowsChapterVIA`. The
+ * deduction is limited to `rate` × salary (basic + DA), where `rate` comes from
+ * config per regime (14% new / 10% old, non-government), and cannot exceed the
+ * contribution actually made. The cap is floored to whole rupees.
+ */
+function employerNpsDeduction(
+  basicSalary: number,
+  contribution: number,
+  rate: number,
+): number {
+  const cap = Math.floor(Math.max(0, basicSalary) * rate);
+  return Math.min(Math.max(0, contribution), cap);
+}
+
 export interface RegimeComputation {
   regime: Regime;
   /** Sum of taxes paid via TDS / advance / self-assessment. */
@@ -82,7 +99,7 @@ function computeRegime(
   // exemption and the 80TTA/80TTB choice.
   const age = ageForFinancialYear(ret.personal.dateOfBirth, config.financialYear);
 
-  const chapterVIA =
+  const oldChapterVIA =
     regime === "old" && regimeCfg.allowsChapterVIA && regimeCfg.interestDeduction
       ? totalChapterVIA(
           ret.deductions,
@@ -92,6 +109,16 @@ function computeRegime(
           isResident,
         )
       : 0;
+  // 80CCD(2) (employer's NPS) is a Chapter VI-A deduction allowed under BOTH
+  // regimes, so it is added on top of the old-regime-only block above (which is
+  // zero for the new regime). Folding it into `chapterVIA` keeps it in the
+  // reported total-deductions figure (and the ITR-1 Chapter VI-A total).
+  const s80CCD2 = employerNpsDeduction(
+    ret.salary.basicSalary,
+    ret.deductions.s80CCD2,
+    regimeCfg.s80CCD2Rate,
+  );
+  const chapterVIA = oldChapterVIA + s80CCD2;
   // §288A: round the slab-rate taxable income to the nearest ₹10 before tax is
   // charged on it. Odd-rupee figures reach this line routinely (e.g. the 30%
   // house-property standard deduction, or interest income), and the official

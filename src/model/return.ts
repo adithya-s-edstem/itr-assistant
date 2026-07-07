@@ -26,6 +26,12 @@ export interface SalaryIncome {
   exemptAllowances: number;
   /** Professional tax paid (Section 16(iii)), old regime only. */
   professionalTax: number;
+  /**
+   * Salary for the year = basic + dearness allowance (DA). Not an extra income
+   * figure — it is the base for the Section 80CCD(2) cap only (the employer-NPS
+   * deduction is limited to a percentage of basic + DA).
+   */
+  basicSalary: number;
 }
 
 export interface HouseProperty {
@@ -66,10 +72,14 @@ export interface OtherSourcesIncome {
   other: number;
 }
 
-/** Chapter VI-A deductions — only relevant to the old regime. */
+/**
+ * Chapter VI-A deductions. Most apply only under the old regime, but `s80CCD2`
+ * (employer's NPS contribution) is allowed under BOTH regimes — see the engine.
+ */
 export interface Deductions {
   s80C: number; // capped at 1,50,000
-  s80CCD1B: number; // NPS, capped at 50,000
+  s80CCD1B: number; // NPS self-contribution, capped at 50,000
+  s80CCD2: number; // employer's NPS contribution; capped at % of salary, BOTH regimes
   s80D: number; // medical insurance
   s80TTA: number; // savings interest, capped at 10,000 (non-seniors)
   s80TTB: number; // all interest, resident senior citizens, capped at 50,000
@@ -109,7 +119,7 @@ export function emptyReturn(assessmentYear: AssessmentYear): TaxReturn {
       mobile: "",
       address: "",
     },
-    salary: { grossSalary: 0, exemptAllowances: 0, professionalTax: 0 },
+    salary: { grossSalary: 0, exemptAllowances: 0, professionalTax: 0, basicSalary: 0 },
     houseProperties: [],
     capitalGains: [],
     business: { netProfit: 0, presumptiveIncome: 0, isPresumptive: false },
@@ -122,6 +132,7 @@ export function emptyReturn(assessmentYear: AssessmentYear): TaxReturn {
     deductions: {
       s80C: 0,
       s80CCD1B: 0,
+      s80CCD2: 0,
       s80D: 0,
       s80TTA: 0,
       s80TTB: 0,
