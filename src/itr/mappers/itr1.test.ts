@@ -93,6 +93,29 @@ describe("mapItr1 — salary breakup", () => {
     expect(id.GrossTotIncome).toBe(982600);
     expect(id.NetSalary - id.DeductionUs16).toBe(id.IncomeFromSal);
   });
+
+  it("does not claim HRA/LTA exemption under the new regime (reconciles with the engine)", () => {
+    // HRA/LTA (§10(13A)/§10(5)) are withdrawn under the new regime (§115BAC), so
+    // the exempt allowance must NOT be subtracted in the exported schedule.
+    // Gross 12,00,000, exempt 2,00,000: exempt ignored → NetSalary 12,00,000;
+    // new-regime std 75,000, no PT → IncomeFromSal 12,00,000 − 75,000 = 11,25,000.
+    const r = oldRegimeReturn();
+    r.salary.grossSalary = 1200000;
+    r.salary.exemptAllowances = 200000;
+    r.salary.professionalTax = 0;
+    const comp = computeReturn(r).new;
+    const p = mapItr1(r, comp) as any;
+    const id = p.ITR.ITR1.ITR1_IncomeDeductions;
+    expect(id.AllwncExemptUs10.TotalAllwncExemptUs10).toBe(0);
+    expect(id.NetSalary).toBe(1200000);
+    expect(id.DeductionUs16ia).toBe(75000);
+    expect(id.ProfessionalTaxUs16iii).toBe(0);
+    expect(id.DeductionUs16).toBe(75000);
+    expect(id.IncomeFromSal).toBe(1125000);
+    // The schedule must reconcile with the engine's salary figure — this fails if
+    // the mapper subtracts the (disallowed) exemption while the engine does not.
+    expect(id.NetSalary - id.DeductionUs16).toBe(id.IncomeFromSal);
+  });
 });
 
 describe("mapItr1 — Chapter VI-A deduction breakup", () => {

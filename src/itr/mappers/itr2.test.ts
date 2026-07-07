@@ -59,6 +59,28 @@ describe("mapItr2 — top-level shape", () => {
   });
 });
 
+describe("mapItr2 — salary schedule", () => {
+  it("does not claim HRA/LTA exemption under the new regime (reconciles with the engine)", () => {
+    // HRA/LTA (§10(13A)/§10(5)) are withdrawn under the new regime (§115BAC), so
+    // the exempt allowance must not be subtracted in ScheduleS. Gross 40,00,000,
+    // exempt 3,00,000 ignored → NetSalary 40,00,000; new-regime std 75,000, no PT
+    // → engine salary income 40,00,000 − 75,000 = 39,25,000.
+    const r = itr2Return();
+    r.salary.exemptAllowances = 300000;
+    const comp = computeReturn(r).new;
+    const p = mapItr2(r, comp) as any;
+    const s = p.ITR.ITR2.ScheduleS;
+    expect(s.AllwncExemptUs10.TotalAllwncExemptUs10).toBe(0);
+    expect(s.NetSalary).toBe(4000000);
+    expect(s.DeductionUs16ia).toBe(75000);
+    expect(s.ProfessionalTaxUs16iii).toBe(0);
+    expect(s.DeductionUnderSection16).toBe(75000);
+    // ScheduleS must reconcile with the engine's salary figure (PartB-TI Salaries).
+    expect(comp.income.salary).toBe(3925000);
+    expect(s.NetSalary - s.DeductionUnderSection16).toBe(comp.income.salary);
+  });
+});
+
 describe("mapItr2 — house property schedule", () => {
   it("itemises a let-out property and reconciles with the engine head total", () => {
     const r = itr2Return();

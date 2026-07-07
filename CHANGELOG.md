@@ -27,7 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     LTA (§10(5)) are withdrawn under the new regime (§115BAC). It is now subtracted
     only in the old regime, mirroring professional tax. Previously the new-regime tax
     was understated for anyone claiming HRA/LTA, which could also flip the
-    recommended regime (`src/engine/incomeHeads.ts`).
+    recommended regime. The ITR export mapper (`salaryBreakup`) is gated the same
+    way, so the exported ScheduleS/ITR1_IncomeDeductions no longer claims a
+    disallowed exemption and reconciles with the engine's salary figure
+    (`src/engine/incomeHeads.ts`, `src/itr/mappers/shared.ts`).
   - **Marginal relief now applies when capital gains push income across a surcharge
     threshold.** The tax-at-threshold baseline valued slab tax on the full threshold;
     when the excess over the threshold is capital gains (slab income below the

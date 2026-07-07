@@ -19,8 +19,12 @@ export function SalaryScreen() {
   // persisted in UI-only FlowState (flow.salaryExempt) so revisiting this screen
   // rehydrates the calculators from the real inputs — without that, they would
   // reset to zero and the next edit would silently wipe the stored exemption.
+  // When nothing is persisted yet, infer "claiming HRA" from a pre-existing
+  // exemption; once salaryExempt is saved, honour its stored useHra verbatim
+  // (including undefined = "not answered", so an LTA-only user doesn't get the
+  // HRA panel wrongly expanded on revisit).
   const [useHra, setUseHra] = useState<boolean | undefined>(
-    saved?.useHra ?? (salary.exemptAllowances > 0 ? true : undefined),
+    saved ? saved.useHra : salary.exemptAllowances > 0 ? true : undefined,
   );
   const [hra, setHra] = useState<HraInputs>(saved?.hra ?? EMPTY_HRA);
   const [otherExempt, setOtherExempt] = useState(saved?.otherExempt ?? 0);
