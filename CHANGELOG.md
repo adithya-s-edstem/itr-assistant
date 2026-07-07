@@ -19,6 +19,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Encryption-at-rest for the persisted return in IndexedDB (`src/store/idbStorage.ts`
+  + new `src/store/crypto.ts`). The Zustand `persist` blob (PAN, DOB, income) is now
+  written as an AES-256-GCM envelope instead of plaintext. The key comes from one of
+  two tiers, both honest about their limits: an opt-in user passphrase (PBKDF2-SHA256,
+  never persisted — the only tier that resists a determined local attacker; the UI
+  prompt is a separate product decision and the `setStoragePassphrase()` hook is
+  ready for it), or, by default, a per-install random 256-bit key held in localStorage
+  (a different storage area from the ciphertext) that keeps plaintext out of the
+  IndexedDB store and defeats casual inspection but not a full-profile read. Legacy
+  plaintext is detected on read and transparently re-encrypted on the next write, so
+  existing users neither crash nor lose data. Round-trip, wrong-key, fresh-IV and
+  tamper-detection unit tests added in `src/store/crypto.test.ts`. (#14)
+
 ### Added
 
 - ITR-2 JSON export (`src/itr/mappers/itr2.ts`), wired into `buildItrExport` so
