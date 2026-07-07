@@ -19,6 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Surfaced the HRA exemption calculator in the salary interview and made the
+  manual-entry scope explicit (`src/ui/interview/SalaryScreen.tsx`, new
+  `src/ui/helpers/exemptAllowances.ts` wiring helper + test). The salary screen now
+  states up front that Form 16 / AIS / bank / broker figures are entered manually
+  (no automated import) and that HRA/LTA exemptions are user-provided; the existing
+  `hraExemption` aid (`src/ui/helpers/hra.ts`) computes the tax-free HRA slice, and a
+  new "other tax-free allowances (e.g. LTA)" field is combined with it into the single
+  `salary.exemptAllowances` figure. UI-only — the engine and `TaxReturn` model are
+  unchanged. README limitation #5 refined accordingly. (#19)
+
 ### Fixed
 
 - Surcharge on capital gains is now correct for high-income taxpayers (#11, #17).

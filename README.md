@@ -79,8 +79,11 @@ These are deliberate simplifications, called out so you know what to double-chec
    at 15%; only the whole-return new-regime 25% cap is modelled so far.
 4. **Capital-loss set-off / carry-forward** across heads and years is not modelled;
    a loss-making bucket is floored at zero.
-5. HRA/LTA exemption computation, and Form-16 / AIS / broker imports, are out of scope
-   (enter exempt allowances and net figures manually).
+5. **No automated imports.** Form-16 / AIS / broker figures are entered manually —
+   there is no import. Exempt allowances (HRA, LTA) are user-provided too, though the
+   salary flow now surfaces an HRA exemption calculator (`src/ui/helpers/hra.ts`) that
+   works out the tax-free HRA slice from basic pay, HRA received, rent and metro flag;
+   LTA and other exempt allowances stay manual entry.
 
 Cross-check every computed figure against the official IT Dept tax calculator before
 filing.
