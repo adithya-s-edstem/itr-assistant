@@ -21,6 +21,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Surcharge on capital gains is now correct for high-income taxpayers (#11, #17).
+  The surcharge attributable to STCG u/s 111A and LTCG u/s 112A is separately capped
+  at 15% under both regimes (new `cgSurchargeCap` in config), while normal slab tax
+  and LTCG u/s 112 on other assets keep following the normal bands and the existing
+  whole-return cap. Previously only the whole-return new-regime 25% cap was modelled,
+  over-surcharging 111A/112A gains. Additionally, the marginal-relief "tax at the
+  crossed threshold" baseline now includes the special-rate capital-gains tax (all of
+  111A + 112A + 112) instead of only the slab tax, so marginal relief is no longer
+  overstated when capital gains push income past a surcharge threshold
+  (`src/engine/surcharge.ts`, `src/engine/computeReturn.ts`, `src/config/types.ts`,
+  `src/config/ay2025-26.ts`, `src/config/ay2026-27.ts`).
 - Business losses are no longer silently dropped and now route to the correct form
   (`src/engine/incomeHeads.ts`, `src/engine/computeReturn.ts`, `src/itr/selectForm.ts`).
   A non-presumptive business loss (negative net profit) was floored to zero, and

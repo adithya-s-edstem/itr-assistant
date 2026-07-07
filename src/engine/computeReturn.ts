@@ -180,8 +180,12 @@ function computeRegime(
   const normalTaxAfterRebate = Math.max(0, normalTax - totalRebate);
 
   const taxAfterRebate = normalTaxAfterRebate + specialTax;
-  const surcharge = computeSurcharge(taxAfterRebate, totalIncome, regimeCfg, (inc) =>
-    slabTax(inc, slabs),
+  const surcharge = computeSurcharge(
+    normalTaxAfterRebate,
+    cg.breakdown,
+    totalIncome,
+    regimeCfg,
+    (inc) => slabTax(inc, slabs),
   );
   const cess = computeCess(taxAfterRebate + surcharge, config.cessRate);
   const totalLiability = roundToTen(taxAfterRebate + surcharge + cess);
