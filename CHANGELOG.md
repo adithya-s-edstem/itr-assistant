@@ -25,6 +25,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   request which does not bump the `package.json` `version` to a strictly greater
   semver than the base branch and add a `CHANGELOG.md` entry.
 
+### Changed
+
+- Rewrote the ITR-1 JSON mapper (`src/itr/mappers/itr1.ts`) to match the official
+  ITR-1 schema shape much more closely: split assessee name, reconciled salary
+  breakup, per-section Chapter VI-A itemisation, expanded tax-computation and
+  TDS/challan schedules, and a verification block. Strengthened the schema-less
+  structural check to fail when a required ITR-1 block is missing. (#7)
+
+### Fixed
+
+- ITR-1 mapper no longer misattributes the employer-NPS 80CCD(2) deduction to the
+  80TTA/80TTB interest line; it is now itemised as `Section80CCDEmployer` under
+  both regimes. (#7)
+
 ## [0.1.0] - 2026-07-07
 
 ### Added
