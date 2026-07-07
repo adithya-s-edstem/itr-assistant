@@ -91,6 +91,16 @@ export interface RegimeConfig {
   /** Whether Chapter VI-A deductions (80C etc.) are allowed in this regime. */
   allowsChapterVIA: boolean;
   /**
+   * Section 80CCD(2) cap for the employer's NPS contribution, as a fraction of
+   * salary (basic + DA). Unlike the rest of Chapter VI-A this deduction is allowed
+   * under BOTH regimes, so it is present here for each regime rather than gated by
+   * `allowsChapterVIA`. The new regime allows 14% for all employees (Finance Act
+   * 2024); the old regime allows 10% for non-government employees. (The higher 14%
+   * old-regime rate available to central/state-government employees is not
+   * separately modelled — employer type is not captured.)
+   */
+  s80CCD2Rate: number;
+  /**
    * 80TTA/80TTB interest-deduction limits. Present only where Chapter VI-A
    * applies (old regime); omitted for the new regime.
    */

@@ -31,6 +31,9 @@ npm run build     # production build into dist/
   112 with the 23-Jul-2024 rate split), business/profession (incl. presumptive),
   and other sources.
 - **Chapter VI-A deductions:** 80C, 80CCD(1B), 80D, 80TTA, 80G and others (old regime).
+- **Installable & offline-first:** a service worker + web app manifest precache the
+  app shell, so after the first visit it loads with no network and can be installed
+  as a standalone app.
 - **Form selection:** ITR-1 (Sahaj), ITR-2, ITR-3.
 - **JSON export:** implemented for **ITR-1**. ITR-2 / ITR-3 compute correctly and
   show a clear "export pending" message (build order: ITR-1 → ITR-2 → ITR-3).

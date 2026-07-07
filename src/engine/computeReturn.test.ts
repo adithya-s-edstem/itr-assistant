@@ -229,6 +229,83 @@ describe("computeReturn — regime recommendation with deductions", () => {
   });
 });
 
+describe("computeReturn — 80CCD(2) employer NPS (allowed in BOTH regimes)", () => {
+  /**
+   * Salaried return with an employer NPS contribution and a basic+DA figure that
+   * sets the 80CCD(2) cap. Everything else is left blank.
+   */
+  function npsReturn(
+    ay: AssessmentYear,
+    grossSalary: number,
+    basicSalary: number,
+    employerNps: number,
+  ): TaxReturn {
+    const r = emptyReturn(ay);
+    r.salary.grossSalary = grossSalary;
+    r.salary.basicSalary = basicSalary;
+    r.deductions.s80CCD2 = employerNps;
+    return r;
+  }
+
+  it("reduces NEW-regime taxable income by the capped 80CCD(2) amount (AY 2026-27)", () => {
+    // Gross 20,00,000; basic+DA 10,00,000; employer NPS 1,50,000.
+    // New-regime cap = 14% × 10,00,000 = 1,40,000 < 1,50,000 contributed, so the
+    // deduction is the cap 1,40,000 (allowed even though the new regime otherwise
+    // blocks Chapter VI-A).
+    // Salary income = 20,00,000 − 75,000 std ded = 19,25,000.
+    // Taxable normal = 19,25,000 − 1,40,000 = 17,85,000.
+    // New slabs (AY 2026-27): 4-8L @5% = 20,000; 8-12L @10% = 40,000;
+    // 12-16L @15% = 60,000; 16L-17.85L @20% = 37,000 → slab tax 1,57,000.
+    // Income > 12L so no 87A; < 50L so no surcharge. +4% cess = 1,63,280.
+    const c = computeReturn(npsReturn("2026-27", 2000000, 1000000, 150000));
+    expect(c.new.income.chapterVIA).toBe(140000);
+    expect(c.new.income.taxableNormal).toBe(1785000);
+    expect(c.new.tax.slabTax).toBe(157000);
+    expect(c.new.tax.totalLiability).toBe(163280);
+  });
+
+  it("proves the new-regime deduction lowers taxable income vs no NPS", () => {
+    // Same salary, with and without the employer NPS. The gap is exactly the
+    // capped deduction (1,40,000), landing in the 20% bracket → 28,000 less slab tax.
+    const withNps = computeReturn(npsReturn("2026-27", 2000000, 1000000, 150000));
+    const without = computeReturn(npsReturn("2026-27", 2000000, 1000000, 0));
+    expect(without.new.income.taxableNormal).toBe(1925000);
+    expect(without.new.income.taxableNormal - withNps.new.income.taxableNormal).toBe(
+      140000,
+    );
+    expect(without.new.tax.slabTax - withNps.new.tax.slabTax).toBe(28000);
+  });
+
+  it("applies the lower 10% old-regime cap on the same return", () => {
+    // Same input as above. The OLD regime caps 80CCD(2) at 10% of basic+DA =
+    // 10% × 10,00,000 = 1,00,000 (vs the new regime's 14% = 1,40,000). Both
+    // regimes allow the deduction; only the cap differs.
+    // Old salary income = 20,00,000 − 50,000 std ded = 19,50,000;
+    // taxable normal = 19,50,000 − 1,00,000 = 18,50,000.
+    const c = computeReturn(npsReturn("2026-27", 2000000, 1000000, 150000));
+    expect(c.old.income.chapterVIA).toBe(100000);
+    expect(c.old.income.taxableNormal).toBe(1850000);
+    expect(c.new.income.chapterVIA).toBe(140000);
+  });
+
+  it("allows only the actual contribution when it is below the cap", () => {
+    // Employer NPS 80,000 with basic+DA 10,00,000: new-regime cap 1,40,000 is not
+    // binding, so the full 80,000 is deducted.
+    const c = computeReturn(npsReturn("2026-27", 2000000, 1000000, 80000));
+    expect(c.new.income.chapterVIA).toBe(80000);
+  });
+
+  it("adds 80CCD(2) on top of the other old-regime Chapter VI-A deductions", () => {
+    // Old regime, AY 2025-26. 80C 1,50,000 (capped) + employer NPS 1,00,000 with
+    // basic+DA 10,00,000 → 10% cap = 1,00,000 (contribution equals the cap).
+    // Reported Chapter VI-A total = 1,50,000 + 1,00,000 = 2,50,000.
+    const r = npsReturn("2025-26", 2000000, 1000000, 100000);
+    r.deductions.s80C = 150000;
+    const c = computeReturn(r);
+    expect(c.old.income.chapterVIA).toBe(250000);
+  });
+});
+
 describe("computeReturn — 80TTB senior interest deduction (old regime)", () => {
   /** Old-regime return earning `savings` + `fd` interest, plus a claimed 80TTA/80TTB. */
   function interestReturn(

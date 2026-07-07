@@ -12,6 +12,7 @@ const INTEREST_CFG: InterestDeductionConfig = {
 const NO_DEDUCTIONS: Deductions = {
   s80C: 0,
   s80CCD1B: 0,
+  s80CCD2: 0,
   s80D: 0,
   s80TTA: 0,
   s80TTB: 0,
