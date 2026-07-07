@@ -17,6 +17,8 @@ concurrency:
 
 jobs:
   build:
+    if: >-
+      vars.deploy == '1'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
