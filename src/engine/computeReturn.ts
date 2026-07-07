@@ -174,6 +174,7 @@ function computeRegime(
     ret.capitalGains,
     config.capitalGains,
     unusedBasicExemption,
+    ret.broughtForwardCapitalLosses,
   );
   const totalIncome = taxableNormal + cg.taxableGains;
 

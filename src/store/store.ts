@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { AssessmentYear } from "../config/types";
-import { emptyReturn, type TaxReturn } from "../model/return";
+import { emptyReturn, withReturnDefaults, type TaxReturn } from "../model/return";
 import { createIdbStorage } from "./idbStorage";
 
 /** A deep-partial patch applied to the return. */
@@ -80,6 +80,13 @@ export const useReturnStore = create<ReturnStore>()(
       name: "itr-return",
       storage: createIdbStorage<ReturnStore>(),
       partialize: (s) => ({ ret: s.ret, flow: s.flow, step: s.step }) as ReturnStore,
+      // Backfill defaults for any TaxReturn field missing from an older persisted
+      // return (e.g. `broughtForwardCapitalLosses`, added later) so returning users
+      // rehydrate into a complete model rather than one with `undefined` holes.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<ReturnStore>;
+        return { ...current, ...p, ret: withReturnDefaults(p.ret) };
+      },
     },
   ),
 );
