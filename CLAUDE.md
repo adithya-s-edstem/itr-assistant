@@ -44,6 +44,23 @@ The codebase is deliberately layered so the tax logic is decoupled from React. D
 - TypeScript is `strict` with `noUnusedLocals`/`noUnusedParameters` — dead locals/params fail the build.
 - Tests live next to the code they cover (`*.test.ts`) and run in the `node` environment.
 
-## Known gaps to be aware of (see README for full detail)
+## Working via the issue harness
 
-Basic-exemption shortfall against special-rate capital gains, the separate 15% surcharge cap on 111A/112A gains, and capital-loss set-off / carry-forward are **not** modelled; a loss-making bucket floors at zero. HRA/LTA exemption and Form-16/AIS/broker imports are out of scope. Cross-check computed figures against the official calculator before relying on them.
+`.claude/` holds a skill harness for taking work from issue to merged PR. The known gaps
+below (and others) are filed as GitHub issues, labelled by priority (`priority:high` =
+silent correctness bug) and area (`tax-engine`, `itr-export`, `testing`). The skills:
+
+- `/pick-issue` — rank open issues, skip ones already covered by a PR/branch, choose one.
+- `/work-issue <n>` — branch `issue-<n>-<slug>`, implement in the right layer, add
+  hand-verified tests, gate on `typecheck && test && build`, open a PR that `Closes #n`.
+- `/review-pr <n>` — tax-aware review (re-derives figures, checks conventions/scope).
+- `/fix-review <n>` — address review findings and push.
+- `/ship-issue [n|count] [merge]` — orchestrates the above with a bounded review↔fix loop.
+
+`.claude/harness/CONVENTIONS.md` is the source of truth for that *process* (branch/commit/PR
+rules, CI gates); this file remains the source of truth for architecture. CI
+(`.github/workflows/ci.yml`) runs `typecheck → test → build` on every PR against `main`.
+
+## Known gaps to be aware of (tracked as GitHub issues; see README for full detail)
+
+Basic-exemption shortfall against special-rate capital gains, the separate 15% surcharge cap on 111A/112A gains, and capital-loss set-off / carry-forward are **not** modelled; a loss-making bucket floors at zero. HRA/LTA exemption and Form-16/AIS/broker imports are out of scope. Several silent correctness bugs are also open (e.g. 87A rebate granted to non-residents, senior-citizen basic exemption ignored, employer NPS 80CCD(2) and 80D/80G caps not modelled) — run `gh issue list` for the current backlog. Cross-check computed figures against the official calculator before relying on them.
