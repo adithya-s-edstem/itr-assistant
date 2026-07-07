@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to TypeScript 6; npm scripts now wrap the `vp` commands and `vp check` runs
   type-aware format + lint + type-check. Oxfmt formats app code while prose, the
   `.claude/` harness, and `dist/` are left unformatted.
+- Added a Vite+ pre-commit git hook (`.vite-hooks/pre-commit` → `vp staged`) that
+  runs `vp check --fix` on staged app code; the `staged` globs live in
+  `vite.config.ts`. Run `vp config` once after cloning to install it.
 - Documented the new toolchain in `CLAUDE.md` and `README.md`.
 
 ## [0.1.15] - 2026-07-07

@@ -17,6 +17,12 @@ export default defineConfig({
     // gate and matches this, now that the repo is on TypeScript 6.
     options: { typeAware: true, typeCheck: true },
   },
+  // Pre-commit git hook: `vp config` installs .vite-hooks/pre-commit (runs
+  // `vp staged`), which format-fixes and lints staged app code before it lands.
+  // Clone once and run `vp config` to point git's core.hooksPath at .vite-hooks.
+  staged: {
+    "*.{js,ts,tsx}": "vp check --fix",
+  },
   // Served from https://<user>.github.io/itr-assistant/ on GitHub Pages.
   base,
   plugins: lazyPlugins(() => [

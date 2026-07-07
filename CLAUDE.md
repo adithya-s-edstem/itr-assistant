@@ -26,6 +26,11 @@ Run tests matching a name: `npx vp test run -t "surcharge"`
 `vite.config.ts`). `npm run typecheck` (`tsc -b --noEmit`) is the authoritative
 type-check and matches CI.
 
+Run `vp config` once after cloning to install the Vite+ git hooks: the committed
+`.vite-hooks/pre-commit` runs `vp staged`, which applies `vp check --fix` to staged
+app code (globs in the `staged` block of `vite.config.ts`). `core.hooksPath` and the
+generated `.vite-hooks/_/` are per-clone and not committed.
+
 Deployment is automatic: pushing to `main` triggers `.github/workflows/deploy.yml`, which builds and publishes `dist/` to GitHub Pages. Because of that the Vite `base` is `/itr-assistant/` — keep it in sync with the repo/Pages path.
 
 ## Architecture
