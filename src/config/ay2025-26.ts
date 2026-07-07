@@ -33,6 +33,9 @@ export const AY_2025_26: TaxConfig = {
     ],
     surchargeCap: 0.25,
     allowsChapterVIA: false,
+    // 80CCD(2): employer NPS deductible up to 14% of salary (basic + DA) under
+    // the new regime, for all employees (Finance Act 2024).
+    s80CCD2Rate: 0.14,
   },
 
   old: {
@@ -73,6 +76,9 @@ export const AY_2025_26: TaxConfig = {
     ],
     surchargeCap: null,
     allowsChapterVIA: true,
+    // 80CCD(2): employer NPS deductible up to 10% of salary (basic + DA) under
+    // the old regime for non-government employees.
+    s80CCD2Rate: 0.1,
     // 80TTA: ₹10,000 on savings-bank interest (non-seniors). 80TTB: ₹50,000 on
     // all interest income for resident senior citizens (age ≥ 60).
     interestDeduction: {

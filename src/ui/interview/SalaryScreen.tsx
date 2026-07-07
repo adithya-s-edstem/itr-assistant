@@ -6,6 +6,7 @@ import { hraExemption } from "../helpers/hra";
 
 export function SalaryScreen() {
   const salary = useReturnStore((s) => s.ret.salary);
+  const d = useReturnStore((s) => s.ret.deductions);
   const update = useReturnStore((s) => s.update);
 
   // The HRA helper's raw inputs are a calculation aid; only the resulting
@@ -85,6 +86,27 @@ export function SalaryScreen() {
           </Explainer>}
           onChange={(v) => update({ salary: { professionalTax: v } })}
         />
+
+        <MoneyInput
+          label="Employer's contribution to your NPS (leave blank if none)"
+          value={d.s80CCD2}
+          hint={<Explainer label="What's this?">
+            If your employer pays into your National Pension System (NPS) account, that
+            amount is tax-free under both tax options (Section 80CCD(2)) — up to 14% of
+            your basic salary under the new option (10% under the old). Enter your basic
+            salary below so we can apply the limit.
+          </Explainer>}
+          onChange={(v) => update({ deductions: { s80CCD2: v } })}
+        />
+
+        {d.s80CCD2 > 0 && (
+          <MoneyInput
+            label="Your basic salary + DA for the year"
+            value={salary.basicSalary}
+            hint="The “Basic” (plus Dearness Allowance) line on your payslip — used to cap the NPS deduction above."
+            onChange={(v) => update({ salary: { basicSalary: v } })}
+          />
+        )}
       </div>
     </Screen>
   );
