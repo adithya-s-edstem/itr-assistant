@@ -19,6 +19,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Capital-loss set-off and carry-forward (#18). Capital losses are no longer floored
+  and discarded: within the year a short-term loss (§111A) is set off against any
+  capital gain and a long-term loss (§112/§112A) against long-term gains only, then
+  losses **brought forward** from prior years are applied under the same rules
+  (current-year first, highest-taxed gain first). Any unabsorbed balance is reported
+  as `carryForward` on the capital-gains result for future years. The ₹1.25L 112A
+  annual exemption is applied before losses are consumed (so the free allowance is
+  never spent on gains a loss could cover), and set-off composes with the issue-16
+  basic-exemption band. New `broughtForwardCapitalLosses` field on `TaxReturn`
+  (`src/model/return.ts`), engine set-off in `src/engine/capitalGains.ts`
+  (threaded through `src/engine/computeReturn.ts`), a brought-forward-loss input on
+  the investments screen and a carry-forward note on the result screen
+  (`src/ui/interview/InvestmentsScreen.tsx`, `ResultScreen.tsx`). The eight-year
+  expiry is not tracked per vintage — the running brought-forward balance is
+  re-entered each year; the README known-limitation is refined accordingly.
+
 ### Changed
 
 - Surfaced the HRA exemption calculator in the salary interview and made the

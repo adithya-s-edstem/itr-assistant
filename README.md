@@ -73,8 +73,11 @@ These are deliberate simplifications, called out so you know what to double-chec
    portal's offline utility first.
 2. **Surcharge cap on 111A/112A gains.** Surcharge on these gains is separately capped
    at 15%; only the whole-return new-regime 25% cap is modelled so far.
-3. **Capital-loss set-off / carry-forward** across heads and years is not modelled;
-   a loss-making bucket is floored at zero.
+3. **Capital-loss carry-forward is not tracked per vintage.** Within-year set-off and
+   brought-forward set-off are modelled (short-term losses against any capital gain,
+   long-term against long-term only), and the unabsorbed balance is reported to carry
+   forward. But the eight-year expiry is not tracked per year — you re-enter the running
+   brought-forward balance yourself, and losses of other heads are not carried here.
 4. **No automated imports.** Form-16 / AIS / broker figures are entered manually —
    there is no import. Exempt allowances (HRA, LTA) are user-provided too, though the
    salary flow now surfaces an HRA exemption calculator (`src/ui/helpers/hra.ts`) that

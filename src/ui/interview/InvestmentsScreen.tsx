@@ -35,6 +35,7 @@ function GainCalculator({ onUse }: { onUse: (v: number) => void }) {
 
 export function InvestmentsScreen() {
   const gains = useReturnStore((s) => s.ret.capitalGains);
+  const broughtForward = useReturnStore((s) => s.ret.broughtForwardCapitalLosses);
   const update = useReturnStore((s) => s.update);
 
   function add() {
@@ -95,6 +96,28 @@ export function InvestmentsScreen() {
       ))}
 
       <button type="button" className="add-btn" onClick={add}>+ Add {gains.length ? "another" : "a"} sale</button>
+
+      <div className="subcard stack">
+        <span className="field-label">Losses carried over from previous years</span>
+        <p className="field-hint">
+          <Explainer label="What's this?">
+            If an earlier year's return reported a capital loss you couldn't fully use,
+            you can carry it forward (up to eight years) and set it off against this
+            year's profits. A short-term loss offsets any profit; a long-term loss
+            offsets long-term profits only. Enter the amounts still unused.
+          </Explainer>
+        </p>
+        <MoneyInput
+          label="Short-term loss brought forward"
+          value={broughtForward.shortTerm}
+          onChange={(v) => update({ broughtForwardCapitalLosses: { shortTerm: v } })}
+        />
+        <MoneyInput
+          label="Long-term loss brought forward"
+          value={broughtForward.longTerm}
+          onChange={(v) => update({ broughtForwardCapitalLosses: { longTerm: v } })}
+        />
+      </div>
     </Screen>
   );
 }
