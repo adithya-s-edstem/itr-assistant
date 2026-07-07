@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.15] - 2026-07-07
+
 ### Fixed
 
 - Surcharge marginal relief now peels capital gains back to the crossed threshold in
@@ -36,27 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `specialRateLots` (`src/engine/capitalGains.ts`) that `computeSurcharge`
   (`src/engine/surcharge.ts`) consumes for the peel-back.
 
-### Added
-
-- Capital-loss set-off and carry-forward (#18). Capital losses are no longer floored
-  and discarded: within the year a short-term loss (§111A) is set off against any
-  capital gain and a long-term loss (§112/§112A) against long-term gains only, then
-  losses **brought forward** from prior years are applied under the same rules
-  (current-year first, highest-taxed gain first). Any unabsorbed balance is reported
-  as `carryForward` on the capital-gains result for future years. The ₹1.25L 112A
-  annual exemption is applied before losses are consumed (so the free allowance is
-  never spent on gains a loss could cover), and set-off composes with the issue-16
-  basic-exemption band. New `broughtForwardCapitalLosses` field on `TaxReturn`
-  (`src/model/return.ts`), engine set-off in `src/engine/capitalGains.ts`
-  (threaded through `src/engine/computeReturn.ts`), a brought-forward-loss input on
-  the investments screen and a carry-forward note on the result screen
-  (`src/ui/interview/InvestmentsScreen.tsx`, `ResultScreen.tsx`). The eight-year
-  expiry is not tracked per vintage — the running brought-forward balance is
-  re-entered each year; the README known-limitation is refined accordingly.
-  Adding a new `TaxReturn` field also required a persist backfill: the store's
-  `merge` now runs `withReturnDefaults` (`src/model/return.ts`) so returns saved
-  before this field rehydrate into a complete model instead of one with an
-  `undefined` hole (`src/store/store.ts`).
+## [0.1.14] - 2026-07-07
 
 ### Fixed
 
@@ -84,29 +66,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     silently overwriting `salary.exemptAllowances` (also fixes the stale HRA figure
     shown on revisit) (`src/store/store.ts`, `src/ui/interview/SalaryScreen.tsx`).
 
-### Changed
-
-- Surfaced the HRA exemption calculator in the salary interview and made the
-  manual-entry scope explicit (`src/ui/interview/SalaryScreen.tsx`, new
-  `src/ui/helpers/exemptAllowances.ts` wiring helper + test). The salary screen now
-  states up front that Form 16 / AIS / bank / broker figures are entered manually
-  (no automated import) and that HRA/LTA exemptions are user-provided; the existing
-  `hraExemption` aid (`src/ui/helpers/hra.ts`) computes the tax-free HRA slice, and a
-  new "other tax-free allowances (e.g. LTA)" field is combined with it into the single
-  `salary.exemptAllowances` figure. UI-only — the engine and `TaxReturn` model are
-  unchanged. README limitation #5 refined accordingly. (#19)
+## [0.1.13] - 2026-07-07
 
 ### Added
 
-- Backfilled focused unit tests for previously untested engine and ITR modules
-  (`src/engine/rebate.test.ts`, `src/engine/incomeHeads.test.ts`,
-  `src/engine/cess.test.ts`, `src/itr/export.test.ts`). They cover the 87A rebate
-  (granted below the limit, denied above and to non-residents) and its marginal-relief
-  branch; the per-head income calculations (salary standard deduction per regime,
-  house-property 30% deduction / SOP-vs-LOP / interest, business loss preserved, and
-  the §71 salary-protected set-off); the cess rate on (tax + surcharge); and
-  `buildItrExport`'s form routing (ITR-1/ITR-2 payloads and the ITR-3 "export pending"
-  throw). All assert current behaviour with hand-verified arithmetic. (#15)
+- Capital-loss set-off and carry-forward (#18). Capital losses are no longer floored
+  and discarded: within the year a short-term loss (§111A) is set off against any
+  capital gain and a long-term loss (§112/§112A) against long-term gains only, then
+  losses **brought forward** from prior years are applied under the same rules
+  (current-year first, highest-taxed gain first). Any unabsorbed balance is reported
+  as `carryForward` on the capital-gains result for future years. The ₹1.25L 112A
+  annual exemption is applied before losses are consumed (so the free allowance is
+  never spent on gains a loss could cover), and set-off composes with the issue-16
+  basic-exemption band. New `broughtForwardCapitalLosses` field on `TaxReturn`
+  (`src/model/return.ts`), engine set-off in `src/engine/capitalGains.ts`
+  (threaded through `src/engine/computeReturn.ts`), a brought-forward-loss input on
+  the investments screen and a carry-forward note on the result screen
+  (`src/ui/interview/InvestmentsScreen.tsx`, `ResultScreen.tsx`). The eight-year
+  expiry is not tracked per vintage — the running brought-forward balance is
+  re-entered each year; the README known-limitation is refined accordingly.
+  Adding a new `TaxReturn` field also required a persist backfill: the store's
+  `merge` now runs `withReturnDefaults` (`src/model/return.ts`) so returns saved
+  before this field rehydrate into a complete model instead of one with an
+  `undefined` hole (`src/store/store.ts`).
+
+## [0.1.12] - 2026-07-07
 
 ### Fixed
 
@@ -121,6 +105,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   overstating tax for low-normal-income taxpayers with capital gains
   (`src/engine/capitalGains.ts`, `src/engine/computeReturn.ts`). The corresponding
   README known-limitation is removed accordingly.
+
+## [0.1.11] - 2026-07-07
+
+### Added
+
+- Backfilled focused unit tests for previously untested engine and ITR modules
+  (`src/engine/rebate.test.ts`, `src/engine/incomeHeads.test.ts`,
+  `src/engine/cess.test.ts`, `src/itr/export.test.ts`). They cover the 87A rebate
+  (granted below the limit, denied above and to non-residents) and its marginal-relief
+  branch; the per-head income calculations (salary standard deduction per regime,
+  house-property 30% deduction / SOP-vs-LOP / interest, business loss preserved, and
+  the §71 salary-protected set-off); the cess rate on (tax + surcharge); and
+  `buildItrExport`'s form routing (ITR-1/ITR-2 payloads and the ITR-3 "export pending"
+  throw). All assert current behaviour with hand-verified arithmetic. (#15)
+
+## [0.1.10] - 2026-07-07
+
+### Changed
+
+- Surfaced the HRA exemption calculator in the salary interview and made the
+  manual-entry scope explicit (`src/ui/interview/SalaryScreen.tsx`, new
+  `src/ui/helpers/exemptAllowances.ts` wiring helper + test). The salary screen now
+  states up front that Form 16 / AIS / bank / broker figures are entered manually
+  (no automated import) and that HRA/LTA exemptions are user-provided; the existing
+  `hraExemption` aid (`src/ui/helpers/hra.ts`) computes the tax-free HRA slice, and a
+  new "other tax-free allowances (e.g. LTA)" field is combined with it into the single
+  `salary.exemptAllowances` figure. UI-only — the engine and `TaxReturn` model are
+  unchanged. README limitation #5 refined accordingly. (#19)
+
+## [0.1.9] - 2026-07-07
+
+### Fixed
+
 - Surcharge on capital gains is now correct for high-income taxpayers (#11, #17).
   The surcharge attributable to STCG u/s 111A and LTCG u/s 112A is separately capped
   at 15% under both regimes (new `cgSurchargeCap` in config), while normal slab tax
@@ -132,6 +149,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   overstated when capital gains push income past a surcharge threshold
   (`src/engine/surcharge.ts`, `src/engine/computeReturn.ts`, `src/config/types.ts`,
   `src/config/ay2025-26.ts`, `src/config/ay2026-27.ts`).
+
+## [0.1.8] - 2026-07-07
+
+### Changed
+
+- Deploy to GitHub Pages only on release (#40). The deploy workflow
+  (`.github/workflows/deploy.yml`) now triggers on `release: [published]` instead of
+  every push to `main`, and the `vars.deploy == '1'` gate was removed so a published
+  release deploys unconditionally. `workflow_dispatch` is retained for manual runs.
+
+## [0.1.7] - 2026-07-07
+
+### Fixed
+
 - Business losses are no longer silently dropped and now route to the correct form
   (`src/engine/incomeHeads.ts`, `src/engine/computeReturn.ts`, `src/itr/selectForm.ts`).
   A non-presumptive business loss (negative net profit) was floored to zero, and
@@ -142,6 +173,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   special-rate capital gains and carry-forward u/s 72 of any unabsorbed loss are
   deliberately not modelled (the unabsorbed remainder is dropped, never reducing
   salary). Hand-verified tests added. (#9)
+
+## [0.1.6] - 2026-07-07
 
 ### Security
 
@@ -158,6 +191,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   existing users neither crash nor lose data. Round-trip, wrong-key, fresh-IV and
   tamper-detection unit tests added in `src/store/crypto.test.ts`. (#14)
 
+## [0.1.5] - 2026-07-07
+
+### Fixed
+
+- The engine now exposes the allowed per-section Chapter VI-A breakdown
+  (`comp.income.chapterVIABreakdown`: 80C / 80CCD(1B) / 80D / 80G / 80CCD(2) /
+  interest / other / total) via the new `chapterVIABreakdown` helper. The ITR-1
+  and ITR-2 mappers consume it directly for the `DeductUndChapVIA` (allowed) lines
+  instead of re-deriving caps and backing the 80TTA/80TTB interest out of the
+  total. This removes the mapper-vs-engine drift where an over-cap 80D/80G (or
+  80CCD(2)) claim made the per-section values disagree with the capped
+  `TotalChapVIADeductions` and silently inflated the interest line. (#36)
+
+## [0.1.4] - 2026-07-07
+
 ### Added
 
 - ITR-2 JSON export (`src/itr/mappers/itr2.ts`), wired into `buildItrExport` so
@@ -168,9 +216,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ITR-2 blocks. Shared mapper helpers were extracted to `src/itr/mappers/shared.ts`
   and reused by the ITR-1 mapper. ITR-3 still reports a clear "pending" error
   because the data model does not yet carry business schedules. (#6)
-- CI enforcement (`.github/workflows/changelog-semver.yml`) that fails any pull
-  request which does not bump the `package.json` `version` to a strictly greater
-  semver than the base branch and add a `CHANGELOG.md` entry.
+
+## [0.1.3] - 2026-07-07
+
+### Fixed
+
+- 80D and 80G Chapter VI-A deductions are no longer passed through uncapped. 80D
+  is now capped at the age-banded statutory limit (₹25,000, or ₹50,000 from age
+  60), and 80G is capped at the §80G(4) qualifying limit (10% of gross total
+  income). Both caps live in per-AY config (`chapterVIACaps`). Simplifications:
+  the single 80D figure is capped by the taxpayer's own age band (no separate
+  parents' bucket), and 80G applies only the aggregate qualifying limit (no
+  50%/100% donee-category split). (#4)
+
+## [0.1.2] - 2026-07-07
 
 ### Changed
 
@@ -182,24 +241,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- 80D and 80G Chapter VI-A deductions are no longer passed through uncapped. 80D
-  is now capped at the age-banded statutory limit (₹25,000, or ₹50,000 from age
-  60), and 80G is capped at the §80G(4) qualifying limit (10% of gross total
-  income). Both caps live in per-AY config (`chapterVIACaps`). Simplifications:
-  the single 80D figure is capped by the taxpayer's own age band (no separate
-  parents' bucket), and 80G applies only the aggregate qualifying limit (no
-  50%/100% donee-category split). (#4)
 - ITR-1 mapper no longer misattributes the employer-NPS 80CCD(2) deduction to the
   80TTA/80TTB interest line; it is now itemised as `Section80CCDEmployer` under
   both regimes. (#7)
-- The engine now exposes the allowed per-section Chapter VI-A breakdown
-  (`comp.income.chapterVIABreakdown`: 80C / 80CCD(1B) / 80D / 80G / 80CCD(2) /
-  interest / other / total) via the new `chapterVIABreakdown` helper. The ITR-1
-  and ITR-2 mappers consume it directly for the `DeductUndChapVIA` (allowed) lines
-  instead of re-deriving caps and backing the 80TTA/80TTB interest out of the
-  total. This removes the mapper-vs-engine drift where an over-cap 80D/80G (or
-  80CCD(2)) claim made the per-section values disagree with the capped
-  `TotalChapVIADeductions` and silently inflated the interest line. (#36)
+
+## [0.1.1] - 2026-07-07
+
+### Added
+
+- CI enforcement (`.github/workflows/changelog-semver.yml`) that fails any pull
+  request which does not bump the `package.json` `version` to a strictly greater
+  semver than the base branch and add a `CHANGELOG.md` entry.
 
 ## [0.1.0] - 2026-07-07
 
