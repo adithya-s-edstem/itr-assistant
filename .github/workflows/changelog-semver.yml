@@ -1,0 +1,88 @@
+name: Changelog & version bump
+
+# Enforces two things on every PR into main:
+#   1. package.json "version" is bumped to a valid semver strictly greater than
+#      the version currently on the base branch.
+#   2. CHANGELOG.md is modified in the PR (so the change is recorded).
+# Both checks must pass; the job fails with an actionable message otherwise.
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  changelog-semver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history so we can diff against the base branch.
+          fetch-depth: 0
+
+      - name: Enforce version bump and changelog entry
+        # POSIX shell; Node is preinstalled on ubuntu-latest runners.
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+
+          # Make sure we have the base branch to diff against.
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+
+          BASE="origin/$BASE_REF"
+
+          # --- Check (b): CHANGELOG.md must be modified in this PR ---------------
+          if git diff --quiet "$BASE"...HEAD -- CHANGELOG.md; then
+            echo "::error::CHANGELOG.md was not modified in this PR."
+            echo "Add an entry under the '## [Unreleased]' section of CHANGELOG.md describing your change."
+            exit 1
+          fi
+
+          # --- Read base and head versions from package.json --------------------
+          BASE_VERSION="$(git show "$BASE:package.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).version||""))}catch(e){process.stdout.write("")}})')"
+          HEAD_VERSION="$(node -e 'process.stdout.write(String(require("./package.json").version||""))')"
+
+          echo "Base version:  ${BASE_VERSION:-<none>}"
+          echo "Head version:  ${HEAD_VERSION:-<none>}"
+
+          # --- Check (a): version must be a valid semver, strictly greater ------
+          # Parse major.minor.patch (ignoring any pre-release/build metadata) and
+          # compare numerically. A plain string compare is not sufficient.
+          BUMP_OK="$(BASE_VERSION="$BASE_VERSION" HEAD_VERSION="$HEAD_VERSION" node -e '
+            const semverRe = /^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/;
+            const parse = (v) => {
+              const m = semverRe.exec((v || "").trim());
+              return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+            };
+            const base = parse(process.env.BASE_VERSION);
+            const head = parse(process.env.HEAD_VERSION);
+            if (!head) { console.log("INVALID"); process.exit(0); }
+            if (!base) { console.log("OK"); process.exit(0); } // no base version -> any valid head is a bump
+            const gt = head[0] > base[0]
+              || (head[0] === base[0] && head[1] > base[1])
+              || (head[0] === base[0] && head[1] === base[1] && head[2] > base[2]);
+            console.log(gt ? "OK" : "NOT_GREATER");
+          ')"
+
+          case "$BUMP_OK" in
+            OK)
+              echo "Version bump OK: $BASE_VERSION -> $HEAD_VERSION"
+              ;;
+            INVALID)
+              echo "::error::package.json version '$HEAD_VERSION' is not a valid semver (expected MAJOR.MINOR.PATCH)."
+              echo "Bump the 'version' field in package.json to a valid semver greater than $BASE_VERSION."
+              exit 1
+              ;;
+            NOT_GREATER)
+              echo "::error::package.json version was not bumped (base $BASE_VERSION, head $HEAD_VERSION)."
+              echo "Bump the 'version' field in package.json to a semver strictly greater than $BASE_VERSION."
+              exit 1
+              ;;
+            *)
+              echo "::error::Unexpected version comparison result: $BUMP_OK"
+              exit 1
+              ;;
+          esac
+
+          echo "All checks passed: version bumped and CHANGELOG.md updated."

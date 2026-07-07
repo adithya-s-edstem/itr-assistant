@@ -12,6 +12,10 @@ source of truth for architecture; this file is the source of truth for *process*
 - CI (`.github/workflows/ci.yml`) runs on every PR against `main`:
   `npm run typecheck` → `npm test` → `npm run build`. **A PR is not shippable until all
   three pass locally**, because CI will block it otherwise.
+- A second workflow (`.github/workflows/changelog-semver.yml`) also runs on every PR
+  against `main` and **fails the PR** unless it (a) bumps `package.json` `version` to a
+  valid semver strictly greater than the base branch's version, and (b) modifies
+  `CHANGELOG.md`. So every PR must bump the version and add a `## [Unreleased]` entry.
 - `gh` CLI is authenticated. Use it for all issue/PR operations.
 - Issues use labels: `priority:high` (silent correctness bug), `priority:medium`
   (blocks core export flow / important coverage), `priority:low` (documented
@@ -63,3 +67,5 @@ source of truth for architecture; this file is the source of truth for *process*
 - [ ] `npm run build` succeeds
 - [ ] New/changed tax numbers are hand-verified against the official IT Dept calculator
 - [ ] Change stayed within its layer (engine stayed pure, no hardcoded rates, etc.)
+- [ ] `package.json` `version` bumped and a `CHANGELOG.md` `## [Unreleased]` entry added
+      (enforced by `.github/workflows/changelog-semver.yml`)
