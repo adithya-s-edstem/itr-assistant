@@ -2,7 +2,7 @@ import type { TaxReturn } from "../model/return";
 import { computeReturn } from "../engine/computeReturn";
 import { selectForm, type FormSelection } from "./selectForm";
 import { mapItr1 } from "./mappers/itr1";
-import { validateItrJson, type ValidationResult } from "./validate";
+import { validateItrJson, validatePersonalInfo, type ValidationResult } from "./validate";
 
 export interface ExportResult {
   selection: FormSelection;
@@ -18,15 +18,29 @@ export interface ExportResult {
  * throw until implemented (build order per the plan: ITR-1 -> ITR-2 -> ITR-3).
  */
 export function buildItrExport(ret: TaxReturn, schema?: object): ExportResult {
-  const comp = computeReturn(ret);
-  const selection = selectForm(ret);
+  const personal = validatePersonalInfo(ret.personal);
+  if (!personal.valid) {
+    throw new Error(
+      `Cannot export: personal details are invalid. ${personal.errors.join("; ")}`,
+    );
+  }
+
+  // Export the normalized (trimmed) PAN/DOB that were validated, so a padded
+  // value that cleared the gate can't reach the JSON with surrounding whitespace.
+  const normalizedRet: TaxReturn = {
+    ...ret,
+    personal: { ...ret.personal, ...personal.normalized },
+  };
+
+  const comp = computeReturn(normalizedRet);
+  const selection = selectForm(normalizedRet);
   const regime = comp.recommended;
   const regimeComp = comp[regime];
 
   let payload: unknown;
   switch (selection.form) {
     case "ITR-1":
-      payload = mapItr1(ret, regimeComp);
+      payload = mapItr1(normalizedRet, regimeComp);
       break;
     case "ITR-2":
     case "ITR-3":
