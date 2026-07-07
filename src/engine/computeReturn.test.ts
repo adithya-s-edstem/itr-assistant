@@ -486,3 +486,63 @@ describe("computeReturn — basic-exemption set-off against CG (issue #16)", () 
     expect(c.old.tax.totalLiability).toBe(39000);
   });
 });
+
+// --- Issue #18: capital-loss set-off and carry-forward ---
+//
+// Losses are no longer floored/discarded: short-term losses set off against any
+// capital gain, long-term losses against long-term gains only, current-year first
+// then brought-forward; the unabsorbed balance carries forward. Set-off reduces
+// the capital-gains income in total income. Normal income of ₹5,00,000 below
+// exhausts the ₹3L new-regime basic-exemption band so the issue-16 adjustment does
+// not mask the set-off figures. AY 2025-26 CG rates: 111A post 20%, 112 post 12.5%.
+describe("computeReturn — capital-loss set-off (issue #18)", () => {
+  /** New-regime return with normal income (band-exhausting) plus capital-gains lots. */
+  function cgReturn(normalIncome: number, gains: TaxReturn["capitalGains"]): TaxReturn {
+    const r = emptyReturn("2025-26");
+    r.otherSources.other = normalIncome;
+    r.capitalGains = gains;
+    return r;
+  }
+
+  it("sets a current-year short-term loss off against long-term gains", () => {
+    // 112 post 4,00,000 (LTCG) with a 111A post loss 1,00,000 (STCL): the loss is
+    // set off → 3,00,000 taxable CG @12.5% = 37,500 (vs 50,000 if it were floored).
+    const c = computeReturn(
+      cgReturn(500000, [
+        { id: "g1", section: "112", gain: 400000, saleDate: "2024-08-01" },
+        { id: "g2", section: "111A", gain: -100000, saleDate: "2024-08-01" },
+      ]),
+    );
+    expect(c.new.income.capitalGainsTaxable).toBe(300000);
+    expect(c.new.tax.capitalGainsTax).toBe(37500);
+    expect(c.new.capitalGains.carryForward).toEqual({ shortTerm: 0, longTerm: 0 });
+    // Total income = normal 5,00,000 + net CG 3,00,000.
+    expect(c.new.income.totalIncome).toBe(800000);
+  });
+
+  it("applies a brought-forward loss from the model and re-carries the balance", () => {
+    // Brought-forward LTCL 7,00,000 against 112 post 5,00,000 LTCG: absorbs the
+    // whole gain (CG tax 0), and 2,00,000 of the loss carries forward again.
+    const r = cgReturn(500000, [
+      { id: "g1", section: "112", gain: 500000, saleDate: "2024-08-01" },
+    ]);
+    r.broughtForwardCapitalLosses.longTerm = 700000;
+    const c = computeReturn(r);
+    expect(c.new.income.capitalGainsTaxable).toBe(0);
+    expect(c.new.tax.capitalGainsTax).toBe(0);
+    expect(c.new.capitalGains.carryForward).toEqual({ shortTerm: 0, longTerm: 200000 });
+  });
+
+  it("keeps a brought-forward long-term loss off short-term gains", () => {
+    // Brought-forward LTCL 3,00,000 cannot touch a 111A post 2,00,000 STCG: the STCG
+    // is taxed in full (@20% = 40,000) and the whole LTCL carries forward again.
+    const r = cgReturn(500000, [
+      { id: "g1", section: "111A", gain: 200000, saleDate: "2024-08-01" },
+    ]);
+    r.broughtForwardCapitalLosses.longTerm = 300000;
+    const c = computeReturn(r);
+    expect(c.new.income.capitalGainsTaxable).toBe(200000);
+    expect(c.new.tax.capitalGainsTax).toBe(40000);
+    expect(c.new.capitalGains.carryForward).toEqual({ shortTerm: 0, longTerm: 300000 });
+  });
+});

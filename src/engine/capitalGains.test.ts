@@ -112,3 +112,117 @@ describe("computeCapitalGains — unused basic-exemption set-off (issue #16)", (
     expect(r.tax).toBe(100000);
   });
 });
+
+describe("computeCapitalGains — loss set-off and carry-forward (issue #18)", () => {
+  it("sets a short-term loss off against long-term gains (§111A loss → any gain)", () => {
+    // 112 post gain 3,00,000 (LTCG @12.5%) and a 111A post loss 1,00,000 (STCL).
+    // STCL offsets any capital gain → 3,00,000 − 1,00,000 = 2,00,000 @12.5% = 25,000.
+    const r = computeCapitalGains(
+      [
+        entry({ section: "112", gain: 300000, saleDate: "2024-08-01" }),
+        entry({ section: "111A", gain: -100000, saleDate: "2024-08-01" }),
+      ],
+      cg,
+    );
+    expect(r.taxableGains).toBe(200000);
+    expect(r.tax).toBe(25000);
+    expect(r.carryForward).toEqual({ shortTerm: 0, longTerm: 0 });
+  });
+
+  it("restricts a long-term loss to long-term gains, leaving STCG taxed", () => {
+    // 112A post 4,00,000 → less the 1,25,000 exemption = 2,75,000 LTCG @12.5%.
+    // 111A post 3,00,000 STCG @20%. A 112 post loss 2,00,000 is a LTCL: it may
+    // offset the 112A LTCG only, NOT the 111A STCG.
+    //   112A: 2,75,000 − 2,00,000 = 75,000 @12.5% = 9,375.
+    //   111A: 3,00,000 @20% = 60,000 (untouched).
+    const r = computeCapitalGains(
+      [
+        entry({ section: "112A", gain: 400000, saleDate: "2024-08-01" }),
+        entry({ section: "111A", gain: 300000, saleDate: "2024-08-01" }),
+        entry({ section: "112", gain: -200000, saleDate: "2024-08-01" }),
+      ],
+      cg,
+    );
+    expect(r.breakdown.ltcg112A).toBe(9375);
+    expect(r.breakdown.stcg111A).toBe(60000);
+    expect(r.taxableGains).toBe(375000);
+    expect(r.carryForward).toEqual({ shortTerm: 0, longTerm: 0 });
+  });
+
+  it("carries forward a long-term loss that exceeds long-term gains", () => {
+    // 112A post 3,00,000 → less 1,25,000 exemption = 1,75,000 LTCG. A 112 post loss
+    // 5,00,000 (LTCL) absorbs the 1,75,000, leaving 3,25,000 to carry forward.
+    const r = computeCapitalGains(
+      [
+        entry({ section: "112A", gain: 300000, saleDate: "2024-08-01" }),
+        entry({ section: "112", gain: -500000, saleDate: "2024-08-01" }),
+      ],
+      cg,
+    );
+    expect(r.taxableGains).toBe(0);
+    expect(r.tax).toBe(0);
+    expect(r.carryForward).toEqual({ shortTerm: 0, longTerm: 325000 });
+  });
+
+  it("sets a brought-forward short-term loss off against any current gain", () => {
+    // 112 post gain 2,00,000 (LTCG @12.5%); brought-forward STCL 1,50,000.
+    //   2,00,000 − 1,50,000 = 50,000 @12.5% = 6,250.
+    const r = computeCapitalGains(
+      [entry({ section: "112", gain: 200000, saleDate: "2024-08-01" })],
+      cg,
+      0,
+      { shortTerm: 150000, longTerm: 0 },
+    );
+    expect(r.taxableGains).toBe(50000);
+    expect(r.tax).toBe(6250);
+    expect(r.carryForward).toEqual({ shortTerm: 0, longTerm: 0 });
+  });
+
+  it("keeps a brought-forward long-term loss off STCG and re-carries the balance", () => {
+    // 111A post 1,00,000 STCG @20%; brought-forward LTCL 1,50,000 can offset LTCG
+    // only → nothing absorbed, STCG taxed in full, whole LTCL carried forward again.
+    const r = computeCapitalGains(
+      [entry({ section: "111A", gain: 100000, saleDate: "2024-08-01" })],
+      cg,
+      0,
+      { shortTerm: 0, longTerm: 150000 },
+    );
+    expect(r.taxableGains).toBe(100000);
+    expect(r.tax).toBe(20000);
+    expect(r.carryForward).toEqual({ shortTerm: 0, longTerm: 150000 });
+  });
+
+  it("absorbs current-year loss before brought-forward, carrying the bf remainder", () => {
+    // 112 post gain 1,00,000 (LTCG). Current-year LTCL 60,000 (112 pre loss) is set
+    // off first → 40,000 left; then bf LTCL 80,000 absorbs 40,000, leaving 40,000 of
+    // the brought-forward loss to carry forward.
+    const r = computeCapitalGains(
+      [
+        entry({ section: "112", gain: 100000, saleDate: "2024-08-01" }),
+        entry({ section: "112", gain: -60000, saleDate: "2024-06-01" }),
+      ],
+      cg,
+      0,
+      { shortTerm: 0, longTerm: 80000 },
+    );
+    expect(r.taxableGains).toBe(0);
+    expect(r.tax).toBe(0);
+    expect(r.carryForward).toEqual({ shortTerm: 0, longTerm: 40000 });
+  });
+
+  it("composes set-off with the #16 basic-exemption band (set-off first)", () => {
+    // 112 post 3,00,000 (LTCG @12.5%) and 111A post loss 1,00,000 (STCL). Set-off
+    // leaves 2,00,000 taxable gain; a 1,00,000 unused basic-exemption band then
+    // shelters half → 1,00,000 @12.5% = 12,500. taxableGains stays 2,00,000.
+    const r = computeCapitalGains(
+      [
+        entry({ section: "112", gain: 300000, saleDate: "2024-08-01" }),
+        entry({ section: "111A", gain: -100000, saleDate: "2024-08-01" }),
+      ],
+      cg,
+      100000,
+    );
+    expect(r.taxableGains).toBe(200000);
+    expect(r.tax).toBe(12500);
+  });
+});

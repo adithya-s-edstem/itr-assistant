@@ -49,6 +49,11 @@ export function ResultScreen() {
   const o = comp.old;
   const n = comp.new;
 
+  // Capital losses unabsorbed this year carry to future years. Set-off is
+  // rate-driven and regime-independent, so both regimes report the same figure.
+  const cf = rec.capitalGains.carryForward;
+  const carryForwardTotal = cf.shortTerm + cf.longTerm;
+
   return (
     <div className="step result-step">
       <p className="eyebrow center">Here's where you stand</p>
@@ -113,6 +118,18 @@ export function ResultScreen() {
           </tbody>
         </table>
       </details>
+
+      {carryForwardTotal > 0 && (
+        <p className="savings-line">
+          You have capital losses to carry forward to future years:{" "}
+          {cf.shortTerm > 0 && <strong>{formatINR(cf.shortTerm)}</strong>}
+          {cf.shortTerm > 0 && " short-term"}
+          {cf.shortTerm > 0 && cf.longTerm > 0 && " and "}
+          {cf.longTerm > 0 && <strong>{formatINR(cf.longTerm)}</strong>}
+          {cf.longTerm > 0 && " long-term"}. Keep a record — you can set these off
+          against capital gains for up to eight years.
+        </p>
+      )}
     </div>
   );
 }

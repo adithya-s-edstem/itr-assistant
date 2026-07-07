@@ -94,12 +94,29 @@ export interface TaxesPaid {
   selfAssessmentTax: number;
 }
 
+/**
+ * Capital losses brought forward from earlier years' returns. Under §74 a
+ * short-term capital loss can be set off against any capital gain (short- or
+ * long-term) and a long-term capital loss against long-term gains only; either
+ * may be carried forward for up to eight assessment years. Whole INR, stored as
+ * positive amounts. (The eight-year expiry is not tracked per vintage — see the
+ * engine's carry-forward note.)
+ */
+export interface CapitalLossCarryForward {
+  /** Brought-forward short-term capital loss (sets off against any capital gain). */
+  shortTerm: number;
+  /** Brought-forward long-term capital loss (sets off against long-term gains only). */
+  longTerm: number;
+}
+
 export interface TaxReturn {
   assessmentYear: AssessmentYear;
   personal: PersonalInfo;
   salary: SalaryIncome;
   houseProperties: HouseProperty[];
   capitalGains: CapitalGainEntry[];
+  /** Capital losses carried forward from prior years, set off before rates apply. */
+  broughtForwardCapitalLosses: CapitalLossCarryForward;
   business: BusinessIncome;
   otherSources: OtherSourcesIncome;
   deductions: Deductions;
@@ -122,6 +139,7 @@ export function emptyReturn(assessmentYear: AssessmentYear): TaxReturn {
     salary: { grossSalary: 0, exemptAllowances: 0, professionalTax: 0, basicSalary: 0 },
     houseProperties: [],
     capitalGains: [],
+    broughtForwardCapitalLosses: { shortTerm: 0, longTerm: 0 },
     business: { netProfit: 0, presumptiveIncome: 0, isPresumptive: false },
     otherSources: {
       savingsInterest: 0,
@@ -146,4 +164,16 @@ export function emptyReturn(assessmentYear: AssessmentYear): TaxReturn {
       selfAssessmentTax: 0,
     },
   };
+}
+
+/**
+ * Backfill a persisted (possibly older) return with defaults for any top-level
+ * field it lacks, so a return saved before a field was added — e.g.
+ * `broughtForwardCapitalLosses` — rehydrates into a complete `TaxReturn` instead
+ * of one with `undefined` holes. One level deep, matching the store's merge
+ * strategy: persisted values win, missing keys fall back to `emptyReturn`.
+ */
+export function withReturnDefaults(persisted: Partial<TaxReturn> | undefined): TaxReturn {
+  const ay = persisted?.assessmentYear ?? "2026-27";
+  return { ...emptyReturn(ay), ...(persisted ?? {}) };
 }
