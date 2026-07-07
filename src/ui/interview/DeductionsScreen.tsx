@@ -10,8 +10,8 @@ export function DeductionsScreen() {
   function setWants(v: boolean) {
     setFlow({ wantsDeductions: v });
     if (!v) {
-      // Clear tax-saving figures if they say no, but keep the automatic 80TTA
-      // (savings-interest) deduction handled elsewhere.
+      // Clear tax-saving figures if they say no, but keep the automatic
+      // interest deductions (80TTA/80TTB) handled on the Interest screen.
       update({ deductions: { s80C: 0, s80CCD1B: 0, s80D: 0, s80G: 0, other: 0 } });
     }
   }

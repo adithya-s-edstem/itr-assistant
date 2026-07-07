@@ -37,6 +37,19 @@ export interface SurchargeBand {
   rate: number;
 }
 
+/**
+ * Interest-income deduction limits (Chapter VI-A, old regime). 80TTA and 80TTB
+ * are mutually exclusive: a resident senior citizen (age ≥ `s80TTB.minAge`)
+ * deducts up to `s80TTB.cap` against *all* interest income (savings + deposits);
+ * everyone else deducts up to `s80TTA` against savings-bank interest only.
+ */
+export interface InterestDeductionConfig {
+  /** 80TTA cap — savings-bank interest, taxpayers below the senior age. */
+  s80TTA: number;
+  /** 80TTB — all interest for resident senior citizens, with the qualifying age. */
+  s80TTB: { cap: number; minAge: number };
+}
+
 /** Section 87A rebate parameters. */
 export interface RebateConfig {
   /** Max total income (after deductions) eligible for rebate. */
@@ -77,6 +90,11 @@ export interface RegimeConfig {
   surchargeCap: number | null;
   /** Whether Chapter VI-A deductions (80C etc.) are allowed in this regime. */
   allowsChapterVIA: boolean;
+  /**
+   * 80TTA/80TTB interest-deduction limits. Present only where Chapter VI-A
+   * applies (old regime); omitted for the new regime.
+   */
+  interestDeduction?: InterestDeductionConfig;
 }
 
 /** Top-level config for an assessment year. */

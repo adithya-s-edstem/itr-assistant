@@ -71,7 +71,8 @@ export interface Deductions {
   s80C: number; // capped at 1,50,000
   s80CCD1B: number; // NPS, capped at 50,000
   s80D: number; // medical insurance
-  s80TTA: number; // savings interest, capped at 10,000
+  s80TTA: number; // savings interest, capped at 10,000 (non-seniors)
+  s80TTB: number; // all interest, resident senior citizens, capped at 50,000
   s80G: number; // donations
   other: number;
 }
@@ -123,6 +124,7 @@ export function emptyReturn(assessmentYear: AssessmentYear): TaxReturn {
       s80CCD1B: 0,
       s80D: 0,
       s80TTA: 0,
+      s80TTB: 0,
       s80G: 0,
       other: 0,
     },

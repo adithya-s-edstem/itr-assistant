@@ -20,19 +20,33 @@ export function InterestScreen() {
           label="Interest from your savings bank account"
           value={other.savingsInterest}
           hint={<Explainer label="Good news">
-            Up to ₹10,000 of savings-account interest is tax-free under the older option —
-            we apply that for you automatically.
+            Up to ₹10,000 of savings-account interest is tax-free under the older option
+            (₹50,000 on all interest for senior citizens) — we apply whichever fits
+            automatically.
           </Explainer>}
           onChange={(v) =>
-            // The savings-interest deduction (80TTA) is capped by the engine to the
-            // interest actually earned, so we can safely claim the max when there's any.
-            update({ otherSources: { savingsInterest: v }, deductions: { s80TTA: v > 0 ? 10000 : 0 } })
+            // We declare the maximum 80TTA (savings only) and 80TTB (all interest,
+            // seniors) claims; the engine caps each to the statutory limit and the
+            // interest actually earned, and picks 80TTB for resident seniors.
+            update({
+              otherSources: { savingsInterest: v },
+              deductions: {
+                s80TTA: v > 0 ? 10000 : 0,
+                s80TTB: v + other.fixedDepositInterest > 0 ? 50000 : 0,
+              },
+            })
           }
         />
         <MoneyInput
           label="Interest from fixed deposits (FDs)"
           value={other.fixedDepositInterest}
-          onChange={(v) => update({ otherSources: { fixedDepositInterest: v } })}
+          onChange={(v) =>
+            // FD interest counts towards 80TTB (senior citizens), not 80TTA.
+            update({
+              otherSources: { fixedDepositInterest: v },
+              deductions: { s80TTB: other.savingsInterest + v > 0 ? 50000 : 0 },
+            })
+          }
         />
         <MoneyInput
           label="Dividends from shares or mutual funds"

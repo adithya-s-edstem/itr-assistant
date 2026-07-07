@@ -73,6 +73,12 @@ export const AY_2025_26: TaxConfig = {
     ],
     surchargeCap: null,
     allowsChapterVIA: true,
+    // 80TTA: ₹10,000 on savings-bank interest (non-seniors). 80TTB: ₹50,000 on
+    // all interest income for resident senior citizens (age ≥ 60).
+    interestDeduction: {
+      s80TTA: 10000,
+      s80TTB: { cap: 50000, minAge: 60 },
+    },
   },
 
   capitalGains: {
