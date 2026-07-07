@@ -89,13 +89,15 @@ describe("computeReturn — 87A rebate denied to non-residents", () => {
     expect(c.old.tax.totalLiability).toBe(13000);
   });
 
-  it("denies the rebate to an RNOR too — only RES qualifies (AY 2026-27)", () => {
-    // RNOR is a non-resident for 87A purposes; treated the same as NRI.
+  it("still grants the rebate to an RNOR — an RNOR is a resident (AY 2026-27)", () => {
+    // RNOR (resident but not ordinarily resident) is a *resident* under the Act, so
+    // it qualifies for 87A exactly like an ordinary resident. Only NRIs are denied.
+    // Same input as the resident zero-tax case: full 60,000 rebate -> nil tax.
     const r = salaryReturn("2026-27", 1275000);
     r.personal.residentialStatus = "RNOR";
     const c = computeReturn(r);
-    expect(c.new.tax.rebate87A).toBe(0);
-    expect(c.new.tax.totalLiability).toBe(62400);
+    expect(c.new.tax.rebate87A).toBe(60000);
+    expect(c.new.tax.totalLiability).toBe(0);
   });
 });
 

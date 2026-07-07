@@ -86,8 +86,9 @@ function computeRegime(
 
   // 87A rebate applies only against normal (slab) tax, never against special-rate
   // capital-gains tax. Rebate and marginal relief are mutually exclusive, and both
-  // are available only to resident individuals (not NRI/RNOR).
-  const isResident = ret.personal.residentialStatus === "RES";
+  // are available only to resident individuals. An RNOR (resident but not ordinarily
+  // resident) is still a resident and qualifies; only a non-resident (NRI) is denied.
+  const isResident = ret.personal.residentialStatus !== "NRI";
   const rebate = rebate87A(totalIncome, normalTax, regimeCfg.rebate, isResident);
   const marginalRelief = rebateMarginalRelief(
     totalIncome,

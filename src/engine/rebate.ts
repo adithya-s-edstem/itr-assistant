@@ -4,8 +4,9 @@ import type { RebateConfig } from "../config/types";
  * Section 87A rebate.
  *
  * Rebate is available only to **resident** individuals (callers pass `isResident`);
- * a non-resident (NRI/RNOR) gets no rebate. It is further available only if total
- * income is within `totalIncomeLimit`, and is capped at `maxRebate`. It applies
+ * a non-resident (NRI) gets no rebate. An RNOR is a resident and does qualify. It is
+ * further available only if total income is within `totalIncomeLimit`, and is capped
+ * at `maxRebate`. It applies
  * against normal (slab-rate) tax — it cannot be set off against tax on special-rate
  * LTCG u/s 112A, so callers pass `slabTaxAmount` (tax on normal income) as the ceiling.
  *
