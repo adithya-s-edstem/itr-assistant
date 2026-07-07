@@ -142,5 +142,29 @@ function structuralCheck(payload: unknown): ValidationResult {
     require("Verification", !!form.Verification);
   }
 
+  if (formKey === "ITR2") {
+    const form = itr.ITR2 as Record<string, unknown>;
+    const require = (path: string, present: boolean) => {
+      if (!present) errors.push(`ITR-2 is missing required block '${path}'`);
+    };
+    // ITR-2 wraps PersonalInfo/FilingStatus inside PartA_GEN1, and its tax
+    // computation / taxes-paid / refund live inside PartB_TTI.
+    const gen = form.PartA_GEN1 as Record<string, unknown> | undefined;
+    const personal = gen?.PersonalInfo as Record<string, unknown> | undefined;
+    const tti = form.PartB_TTI as Record<string, unknown> | undefined;
+    require("Form_ITR2", !!form.Form_ITR2);
+    require("PartA_GEN1", !!gen);
+    require("PartA_GEN1.PersonalInfo", !!personal);
+    require("PartA_GEN1.PersonalInfo.PAN", !!(personal && personal.PAN));
+    require("PartA_GEN1.FilingStatus", !!(gen && gen.FilingStatus));
+    require("PartB-TI", !!form["PartB-TI"]);
+    require("PartB_TTI", !!tti);
+    require("PartB_TTI.ComputationOfTaxLiability", !!(tti && tti.ComputationOfTaxLiability));
+    require("PartB_TTI.TaxPaid", !!(tti && tti.TaxPaid));
+    require("PartB_TTI.Refund", !!(tti && tti.Refund));
+    require("ScheduleVIA", !!form.ScheduleVIA);
+    require("Verification", !!form.Verification);
+  }
+
   return { valid: errors.length === 0, errors };
 }

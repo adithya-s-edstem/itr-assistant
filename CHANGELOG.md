@@ -21,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- ITR-2 JSON export (`src/itr/mappers/itr2.ts`), wired into `buildItrExport` so
+  returns with capital gains, more than one / let-out house property, total income
+  over Rs 50 lakh, or non-resident status now produce a downloadable file instead
+  of throwing. Includes Schedule S / HP / CG / OS / VIA, Part B-TI and Part B-TTI,
+  all reconciled with the engine computation, plus a structural check for the
+  ITR-2 blocks. Shared mapper helpers were extracted to `src/itr/mappers/shared.ts`
+  and reused by the ITR-1 mapper. ITR-3 still reports a clear "pending" error
+  because the data model does not yet carry business schedules. (#6)
 - CI enforcement (`.github/workflows/changelog-semver.yml`) that fails any pull
   request which does not bump the `package.json` `version` to a strictly greater
   semver than the base branch and add a `CHANGELOG.md` entry.
