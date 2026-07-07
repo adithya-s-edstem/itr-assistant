@@ -51,9 +51,46 @@ export function totalHousePropertyIncome(
   return total < 0 ? Math.max(total, -HOUSE_PROPERTY_LOSS_CAP) : total;
 }
 
+/**
+ * Net income from business/profession. May be **negative**: a non-presumptive
+ * business can report a loss (negative net profit), which must be preserved for
+ * inter-head set-off in `computeRegime` rather than floored to zero here.
+ * A presumptive business (44AD/44ADA) is a deemed profit and cannot be negative.
+ */
 export function businessIncome(business: BusinessIncome): number {
-  const income = business.isPresumptive ? business.presumptiveIncome : business.netProfit;
-  return Math.max(0, income);
+  if (business.isPresumptive) return Math.max(0, business.presumptiveIncome);
+  return business.netProfit;
+}
+
+/**
+ * Section 71 inter-head set-off of a business loss against the *non-salary*
+ * normal-income heads.
+ *
+ * A loss under "Profits and gains of business or profession" may be set off
+ * against income under any other head **except salary** (§71(2A)). Here the
+ * normal-income pool is salary + house property + business + other sources, so a
+ * business loss is absorbed only by house-property income and other-sources
+ * income; salary is protected. What the model does NOT do: set off against
+ * special-rate capital gains (that bucket is taxed separately), nor carry-forward
+ * u/s 72 of any unabsorbed loss to future years — an unabsorbed loss is simply
+ * dropped here (it can never reduce salary). Returns the aggregate normal income.
+ */
+export function aggregateNormalIncome(
+  salary: number,
+  houseProperty: number,
+  business: number,
+  otherSources: number,
+): number {
+  if (business >= 0) {
+    return salary + houseProperty + business + otherSources;
+  }
+  // Heads (other than salary) available to absorb a business loss. A house-property
+  // loss adds no absorptive capacity, so only positive house-property income counts.
+  const absorbable = Math.max(0, houseProperty) + otherSources;
+  const setOff = Math.min(-business, absorbable);
+  // salary + houseProperty + otherSources is the income before the business head;
+  // the business loss reduces it only up to `setOff`, leaving salary untouched.
+  return salary + houseProperty + otherSources - setOff;
 }
 
 export function otherSourcesIncome(other: OtherSourcesIncome): number {

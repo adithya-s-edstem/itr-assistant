@@ -353,3 +353,65 @@ describe("computeReturn — 80TTB senior interest deduction (old regime)", () =>
     expect(c.old.tax.totalLiability).toBe(145080);
   });
 });
+
+// --- Issue #9: business-loss inter-head set-off (§71) ---
+//
+// A non-presumptive business loss (negative net profit) must be preserved and set
+// off against the NON-salary normal-income heads (house property + other sources),
+// never against salary. Any loss unabsorbed by those heads is dropped (carry-forward
+// u/s 72 is not modelled). Figures below are hand-derived from the new-regime
+// AY 2026-27 slabs (0-4L nil; 4-8L 5%; 8-12L 10%; 12-16L 15%; 16-20L 20%; ...).
+describe("computeReturn — business loss set-off (issue #9)", () => {
+  it("sets a business loss off against other-sources income", () => {
+    // Other sources (FD interest) 20,00,000; business loss 4,00,000; no salary.
+    //   absorbable = 20,00,000 (other sources) -> full 4,00,000 loss absorbed.
+    //   taxable normal = 20,00,000 - 4,00,000 = 16,00,000.
+    //   slab tax: 4-8L @5% 20,000 + 8-12L @10% 40,000 + 12-16L @15% 60,000 = 1,20,000.
+    //   > 12L so no 87A rebate; + 4% cess = 1,24,800.
+    const r = emptyReturn("2026-27");
+    r.otherSources.fixedDepositInterest = 2000000;
+    r.business.netProfit = -400000;
+    const c = computeReturn(r);
+    expect(c.new.income.business).toBe(-400000); // loss represented, not floored
+    expect(c.new.income.otherSources).toBe(2000000);
+    expect(c.new.income.taxableNormal).toBe(1600000);
+    expect(c.new.income.totalIncome).toBe(1600000);
+    expect(c.new.tax.slabTax).toBe(120000);
+    expect(c.new.tax.totalLiability).toBe(124800);
+  });
+
+  it("never sets a business loss off against salary (salary protected)", () => {
+    // Gross salary 15,00,000; business loss 5,00,000; no other non-salary income.
+    //   salary income = 15,00,000 - 75,000 std ded = 14,25,000.
+    //   absorbable non-salary income = 0 -> the whole 5,00,000 loss is dropped.
+    //   taxable normal stays 14,25,000 (salary untouched).
+    //   slab tax: 20,000 + 40,000 + (2,25,000 @15% = 33,750) = 93,750; +4% cess = 97,500.
+    const r = emptyReturn("2026-27");
+    r.salary.grossSalary = 1500000;
+    r.business.netProfit = -500000;
+    const c = computeReturn(r);
+    expect(c.new.income.business).toBe(-500000); // loss still represented
+    expect(c.new.income.taxableNormal).toBe(1425000);
+    expect(c.new.tax.slabTax).toBe(93750);
+    expect(c.new.tax.totalLiability).toBe(97500);
+  });
+
+  it("absorbs a business loss only up to non-salary income; excess is dropped", () => {
+    // Gross salary 16,00,000; other-sources 1,00,000; business loss 3,00,000.
+    //   salary income = 16,00,000 - 75,000 = 15,25,000.
+    //   absorbable = 1,00,000 (other sources) -> only 1,00,000 of the loss absorbed,
+    //   the remaining 2,00,000 is dropped (cannot touch salary).
+    //   taxable normal = 15,25,000 + 1,00,000 - 1,00,000 = 15,25,000.
+    //   slab tax: 20,000 + 40,000 + (3,25,000 @15% = 48,750) = 1,08,750; +4% cess = 1,13,100.
+    const r = emptyReturn("2026-27");
+    r.salary.grossSalary = 1600000;
+    r.otherSources.fixedDepositInterest = 100000;
+    r.business.netProfit = -300000;
+    const c = computeReturn(r);
+    expect(c.new.income.business).toBe(-300000);
+    expect(c.new.income.otherSources).toBe(100000);
+    expect(c.new.income.taxableNormal).toBe(1525000);
+    expect(c.new.tax.slabTax).toBe(108750);
+    expect(c.new.tax.totalLiability).toBe(113100);
+  });
+});

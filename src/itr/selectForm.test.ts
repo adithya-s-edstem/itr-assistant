@@ -39,6 +39,33 @@ describe("selectForm", () => {
     expect(selectForm(r).form).toBe("ITR-3");
   });
 
+  // --- Issue #9: a business LOSS (and a presumptive declaration) must also route to
+  // ITR-3 — previously only a positive net profit did. ---
+
+  it("picks ITR-3 for a business loss (negative net profit)", () => {
+    const r = emptyReturn("2026-27");
+    r.salary.grossSalary = 1200000;
+    r.business.netProfit = -300000;
+    const sel = selectForm(r);
+    expect(sel.form).toBe("ITR-3");
+    expect(sel.reasons).toContain("Has a business/professional loss");
+  });
+
+  it("picks ITR-3 for a presumptive business even with nil declared income", () => {
+    const r = emptyReturn("2026-27");
+    r.salary.grossSalary = 1200000;
+    r.business.isPresumptive = true;
+    r.business.presumptiveIncome = 0;
+    expect(selectForm(r).form).toBe("ITR-3");
+  });
+
+  it("keeps ITR-1 when there is no business activity at all", () => {
+    const r = emptyReturn("2026-27");
+    r.salary.grossSalary = 1200000;
+    // business left as emptyReturn defaults (netProfit 0, not presumptive)
+    expect(selectForm(r).form).toBe("ITR-1");
+  });
+
   // --- Issue #10: the >Rs 50L cap must test TOTAL income across all heads, net of
   // deductions — not just gross salary + other-sources. ---
 

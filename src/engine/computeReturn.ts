@@ -6,6 +6,7 @@ import { computeCapitalGains, type CapitalGainsResult } from "./capitalGains";
 import { computeCess } from "./cess";
 import { chapterVIABreakdown, type ChapterVIABreakdown } from "./deductions";
 import {
+  aggregateNormalIncome,
   businessIncome,
   otherSourcesIncome,
   salaryIncome,
@@ -93,9 +94,13 @@ function computeRegime(
 
   const salary = salaryIncome(ret.salary, regimeCfg, regime);
   const houseProperty = totalHousePropertyIncome(ret.houseProperties, regime);
+  // May be negative (a non-presumptive business loss). Preserved for reporting and
+  // routed through §71 inter-head set-off below rather than floored to zero.
   const business = businessIncome(ret.business);
   const other = otherSourcesIncome(ret.otherSources);
-  const normalGross = salary + houseProperty + business + other;
+  // §71 set-off: a business loss is absorbed only by non-salary heads (house
+  // property + other sources); salary is protected. See `aggregateNormalIncome`.
+  const normalGross = aggregateNormalIncome(salary, houseProperty, business, other);
 
   // An RNOR (resident but not ordinarily resident) is still a resident; only a
   // non-resident (NRI) is denied resident-only benefits (87A rebate below, the

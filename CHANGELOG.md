@@ -19,6 +19,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Business losses are no longer silently dropped and now route to the correct form
+  (`src/engine/incomeHeads.ts`, `src/engine/computeReturn.ts`, `src/itr/selectForm.ts`).
+  A non-presumptive business loss (negative net profit) was floored to zero, and
+  `selectForm` only chose ITR-3 for a positive net profit. Now: any business activity
+  (a loss, a profit, or any presumptive declaration) selects **ITR-3**; and a business
+  loss is set off under §71 against the non-salary normal-income heads (house property
+  and other sources) only — salary is protected, matching §71(2A). Set-off against
+  special-rate capital gains and carry-forward u/s 72 of any unabsorbed loss are
+  deliberately not modelled (the unabsorbed remainder is dropped, never reducing
+  salary). Hand-verified tests added. (#9)
+
 ### Security
 
 - Encryption-at-rest for the persisted return in IndexedDB (`src/store/idbStorage.ts`

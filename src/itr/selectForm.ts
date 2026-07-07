@@ -23,10 +23,16 @@ const ITR1_LTCG112A_CAP = 125000; // small 112A LTCG allowed in ITR-1 (AY 2026-2
 export function selectForm(ret: TaxReturn): FormSelection {
   const reasons: string[] = [];
 
-  const hasBusiness =
-    ret.business.netProfit > 0 || (ret.business.isPresumptive && ret.business.presumptiveIncome > 0);
+  // Any business/professional activity requires ITR-3 — including a loss (negative
+  // net profit) and a presumptive declaration of any amount. A non-presumptive net
+  // profit of exactly zero with the presumptive flag off is treated as "no business".
+  const hasBusiness = ret.business.isPresumptive || ret.business.netProfit !== 0;
   if (hasBusiness) {
-    reasons.push("Has business/professional income");
+    reasons.push(
+      ret.business.netProfit < 0
+        ? "Has a business/professional loss"
+        : "Has business/professional income",
+    );
     return { form: "ITR-3", reasons };
   }
 
