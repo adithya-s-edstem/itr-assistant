@@ -79,53 +79,68 @@ function mapDeductions(ret: TaxReturn, comp: RegimeComputation) {
   const seniorAge = cfg.interestDeduction?.s80TTB.minAge ?? Infinity;
   const isSenior = isResident && age !== null && age >= seniorAge;
 
-  if (!cfg.allowsChapterVIA || comp.income.chapterVIA <= 0) {
-    const empty = {
-      Section80C: 0,
-      Section80CCD1B: 0,
-      Section80D: 0,
-      Section80G: 0,
-      Section80TTA: 0,
-      Section80TTB: 0,
-      AnyOtherDedn: 0,
-      TotalChapVIADeductions: 0,
-    };
-    return { DeductUndChapVIA: { ...empty }, UsrDeductUndChapVIA: { ...empty } };
-  }
+  // 80CCD(2) (employer's NPS) is allowed under BOTH regimes, so — unlike the rest
+  // of Chapter VI-A — it must be itemised even in the new regime. Mirror the
+  // engine's cap (rate x basic+DA, floored, limited to the amount contributed)
+  // rather than re-deriving it, so this line reconciles with the engine total.
+  const npsCap = Math.floor(Math.max(0, ret.salary.basicSalary) * cfg.s80CCD2Rate);
+  const allowed80CCD2 = Math.min(Math.max(0, d.s80CCD2), npsCap);
+
+  // Everything else in Chapter VI-A is old-regime only. Back it out of the engine
+  // total *after* removing the both-regime 80CCD(2) piece — in the new regime this
+  // is zero, leaving only 80CCD(2) itemised.
+  const oldVIA = cfg.allowsChapterVIA
+    ? Math.max(0, comp.income.chapterVIA - allowed80CCD2)
+    : 0;
 
   const caps = cfg.chapterVIACaps;
-  const allowed80C = caps ? Math.min(d.s80C, caps.s80C) : d.s80C;
-  const allowed80CCD1B = caps ? Math.min(d.s80CCD1B, caps.s80CCD1B) : d.s80CCD1B;
-  // The allowed interest deduction is whatever the engine's total is not otherwise
-  // accounted for by the other (uncapped-in-engine) components.
+  const allowed80C = oldVIA > 0 ? (caps ? Math.min(d.s80C, caps.s80C) : d.s80C) : 0;
+  const allowed80CCD1B =
+    oldVIA > 0 ? (caps ? Math.min(d.s80CCD1B, caps.s80CCD1B) : d.s80CCD1B) : 0;
+  const allowed80D = oldVIA > 0 ? d.s80D : 0;
+  const allowed80G = oldVIA > 0 ? d.s80G : 0;
+  const allowedOther = oldVIA > 0 ? d.other : 0;
+  // The allowed interest deduction (80TTA/80TTB) is whatever of the old-regime block
+  // is not otherwise accounted for by the other (engine-uncapped) components.
   const allowedInterest = Math.max(
     0,
-    comp.income.chapterVIA - allowed80C - allowed80CCD1B - d.s80D - d.s80G - d.other,
+    oldVIA - allowed80C - allowed80CCD1B - allowed80D - allowed80G - allowedOther,
   );
 
-  const usrInterest = isSenior ? d.s80TTB : d.s80TTA;
+  // Raw claimed amounts. Ordinary Chapter VI-A claims are only meaningful in the
+  // old regime (zeroed in the new regime, as before); 80CCD(2) shows in both.
+  const rawNps = Math.max(0, d.s80CCD2);
+  const usr80C = cfg.allowsChapterVIA ? d.s80C : 0;
+  const usr80CCD1B = cfg.allowsChapterVIA ? d.s80CCD1B : 0;
+  const usr80D = cfg.allowsChapterVIA ? d.s80D : 0;
+  const usr80G = cfg.allowsChapterVIA ? d.s80G : 0;
+  const usrOther = cfg.allowsChapterVIA ? d.other : 0;
+  const usr80TTA = cfg.allowsChapterVIA && !isSenior ? d.s80TTA : 0;
+  const usr80TTB = cfg.allowsChapterVIA && isSenior ? d.s80TTB : 0;
   const usrTotal =
-    d.s80C + d.s80CCD1B + d.s80D + d.s80G + d.other + usrInterest;
+    usr80C + usr80CCD1B + rawNps + usr80D + usr80G + usrOther + usr80TTA + usr80TTB;
 
   return {
     DeductUndChapVIA: {
       Section80C: allowed80C,
       Section80CCD1B: allowed80CCD1B,
-      Section80D: d.s80D,
-      Section80G: d.s80G,
+      Section80CCDEmployer: allowed80CCD2,
+      Section80D: allowed80D,
+      Section80G: allowed80G,
       Section80TTA: isSenior ? 0 : allowedInterest,
       Section80TTB: isSenior ? allowedInterest : 0,
-      AnyOtherDedn: d.other,
+      AnyOtherDedn: allowedOther,
       TotalChapVIADeductions: comp.income.chapterVIA,
     },
     UsrDeductUndChapVIA: {
-      Section80C: d.s80C,
-      Section80CCD1B: d.s80CCD1B,
-      Section80D: d.s80D,
-      Section80G: d.s80G,
-      Section80TTA: isSenior ? 0 : d.s80TTA,
-      Section80TTB: isSenior ? d.s80TTB : 0,
-      AnyOtherDedn: d.other,
+      Section80C: usr80C,
+      Section80CCD1B: usr80CCD1B,
+      Section80CCDEmployer: rawNps,
+      Section80D: usr80D,
+      Section80G: usr80G,
+      Section80TTA: usr80TTA,
+      Section80TTB: usr80TTB,
+      AnyOtherDedn: usrOther,
       TotalChapVIADeductions: usrTotal,
     },
   };

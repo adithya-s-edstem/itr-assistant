@@ -158,6 +158,44 @@ describe("mapItr1 — Chapter VI-A deduction breakup", () => {
     expect(id.UsrDeductUndChapVIA.TotalChapVIADeductions).toBe(0);
     expect(p.ITR.ITR1.FilingStatus.OptingOutOfNewTaxRegime).toBe("N");
   });
+
+  it("itemises capped 80CCD(2) separately and does not fold it into interest (old regime)", () => {
+    // Regression: 80CCD(2) is part of the engine's chapterVIA total, so backing the
+    // interest line out of that total must first remove 80CCD(2) — otherwise the
+    // employer-NPS amount is wrongly attributed to 80TTA/80TTB.
+    const r = oldRegimeReturn();
+    r.salary.basicSalary = 600000; // old-regime 80CCD(2) cap = 10% x 6L = 60,000
+    r.deductions.s80CCD2 = 100000; // claimed above the cap
+    const comp = computeReturn(r).old;
+    const d = (mapItr1(r, comp) as any).ITR.ITR1.ITR1_IncomeDeductions.DeductUndChapVIA;
+    expect(d.Section80CCDEmployer).toBe(60000); // capped at 10% of basic+DA
+    expect(d.Section80TTA).toBe(10000); // interest NOT inflated by the 60,000 NPS
+    expect(d.Section80TTB).toBe(0);
+    const sum =
+      d.Section80C +
+      d.Section80CCD1B +
+      d.Section80CCDEmployer +
+      d.Section80D +
+      d.Section80G +
+      d.Section80TTA +
+      d.Section80TTB +
+      d.AnyOtherDedn;
+    expect(sum).toBe(d.TotalChapVIADeductions);
+    expect(d.TotalChapVIADeductions).toBe(comp.income.chapterVIA);
+  });
+
+  it("still itemises 80CCD(2) in the new regime (allowed in both regimes)", () => {
+    const r = oldRegimeReturn();
+    r.salary.basicSalary = 600000; // new-regime 80CCD(2) cap = 14% x 6L = 84,000
+    r.deductions.s80CCD2 = 100000;
+    const comp = computeReturn(r).new;
+    const id = (mapItr1(r, comp) as any).ITR.ITR1.ITR1_IncomeDeductions;
+    const d = id.DeductUndChapVIA;
+    expect(d.Section80CCDEmployer).toBe(84000);
+    expect(d.Section80C).toBe(0); // ordinary Chapter VI-A still disallowed
+    expect(d.TotalChapVIADeductions).toBe(comp.income.chapterVIA);
+    expect(d.TotalChapVIADeductions).toBe(84000);
+  });
 });
 
 describe("mapItr1 — tax computation and taxes paid", () => {
