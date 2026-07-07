@@ -12,6 +12,7 @@ import {
   totalHousePropertyIncome,
 } from "./incomeHeads";
 import { rebate87A, rebateMarginalRelief } from "./rebate";
+import { roundIncome288A } from "./round288A";
 import { slabTax } from "./slabTax";
 import { computeSurcharge } from "./surcharge";
 
@@ -91,7 +92,12 @@ function computeRegime(
           isResident,
         )
       : 0;
-  const taxableNormal = Math.max(0, normalGross - chapterVIA);
+  // §288A: round the slab-rate taxable income to the nearest ₹10 before tax is
+  // charged on it. Odd-rupee figures reach this line routinely (e.g. the 30%
+  // house-property standard deduction, or interest income), and the official
+  // calculator taxes the §288A-rounded figure — so we round here rather than at
+  // the tax step. (§288B still rounds the *final* liability below.)
+  const taxableNormal = roundIncome288A(Math.max(0, normalGross - chapterVIA));
 
   const cg = computeCapitalGains(ret.capitalGains, config.capitalGains);
   const totalIncome = taxableNormal + cg.taxableGains;

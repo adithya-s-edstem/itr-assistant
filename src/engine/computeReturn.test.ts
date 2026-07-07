@@ -182,6 +182,34 @@ describe("computeReturn — senior / super-senior basic exemption (old regime)",
   });
 });
 
+describe("computeReturn — Section 288A rounding of total income before tax", () => {
+  /** New-regime AY 2026-27 return earning `income` purely from other sources. */
+  function otherSourcesReturn(income: number): TaxReturn {
+    const r = emptyReturn("2026-27");
+    r.otherSources.other = income;
+    return r;
+  }
+
+  it("rounds odd-rupee taxable income down to the nearest ₹10 before slab tax", () => {
+    // Other-sources income 13,00,004 (no standard deduction on this head). §288A
+    // rounds the total income down to 13,00,000 (last figure 4 < 5) before tax.
+    // Above the ₹12,00,000 new-regime rebate limit, so 87A does not interfere.
+    // Slab tax on 13,00,000: 4-8L @5% = 20,000; 8-12L @10% = 40,000;
+    // 12-13L @15% = 15,000 → 75,000.
+    const c = computeReturn(otherSourcesReturn(1300004));
+    expect(c.new.income.taxableNormal).toBe(1300000);
+    expect(c.new.tax.slabTax).toBe(75000);
+  });
+
+  it("rounds odd-rupee taxable income up to the nearest ₹10 (five or more)", () => {
+    // Other-sources income 13,00,006 rounds up to 13,00,010 under §288A.
+    // Slab tax: 20,000 + 40,000 + 15% of 1,00,010 = 15,001.50 → 75,001.50.
+    const c = computeReturn(otherSourcesReturn(1300006));
+    expect(c.new.income.taxableNormal).toBe(1300010);
+    expect(c.new.tax.slabTax).toBeCloseTo(75001.5, 5);
+  });
+});
+
 describe("computeReturn — regime recommendation with deductions", () => {
   it("prefers old regime when large deductions outweigh new-regime slabs", () => {
     const r = emptyReturn("2026-27");

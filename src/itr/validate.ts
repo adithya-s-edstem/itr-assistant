@@ -6,6 +6,76 @@ export interface ValidationResult {
   errors: string[];
 }
 
+/** PAN format: 5 letters, 4 digits, then 1 letter (e.g. ABCDE1234F). */
+export const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+
+export interface PersonalValidationResult extends ValidationResult {
+  /**
+   * The trimmed PAN and DOB the caller should export. Validation trims before
+   * checking, so the export must use these normalized values — not the raw
+   * input — otherwise a padded value that passed the gate would still reach the
+   * JSON with surrounding whitespace.
+   */
+  normalized: { pan: string; dateOfBirth: string };
+}
+
+/**
+ * Validate the assessee's PAN and date of birth before the return is exported.
+ *
+ * The portal rejects a file whose PAN is malformed or whose DOB is not a real
+ * calendar date, and until now those values flowed straight into the JSON. This
+ * catches them up front and surfaces a clear message instead of emitting a file
+ * that will bounce. It also returns the normalized (trimmed) values so the
+ * caller exports exactly what was validated.
+ */
+export function validatePersonalInfo(personal: {
+  pan: string;
+  dateOfBirth: string;
+}): PersonalValidationResult {
+  const errors: string[] = [];
+
+  const pan = (personal.pan ?? "").trim();
+  if (!pan) {
+    errors.push("PAN is required");
+  } else if (!PAN_REGEX.test(pan)) {
+    errors.push(
+      `PAN "${pan}" is not valid — expected 5 letters, 4 digits, then 1 letter (e.g. ABCDE1234F)`,
+    );
+  }
+
+  const dob = (personal.dateOfBirth ?? "").trim();
+  if (!dob) {
+    errors.push("Date of birth is required");
+  } else if (!isValidIsoDate(dob)) {
+    errors.push(`Date of birth "${dob}" is not a valid yyyy-mm-dd date`);
+  } else if (isFutureDate(dob)) {
+    errors.push(`Date of birth "${dob}" is in the future`);
+  }
+
+  return { valid: errors.length === 0, errors, normalized: { pan, dateOfBirth: dob } };
+}
+
+/** True when `s` is a real calendar date in strict yyyy-mm-dd form. */
+function isValidIsoDate(s: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  // Round-trip through UTC so out-of-range parts (e.g. 2020-02-30) are rejected.
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+
+/** True when the ISO date `s` is later than the current instant. */
+function isFutureDate(s: string): boolean {
+  return new Date(`${s}T00:00:00Z`).getTime() > Date.now();
+}
+
 /**
  * Validate an ITR JSON payload against the official schema.
  *
