@@ -3,7 +3,8 @@ name: Changelog & version bump
 # Enforces two things on every PR into main:
 #   1. package.json "version" is bumped to a valid semver strictly greater than
 #      the version currently on the base branch.
-#   2. CHANGELOG.md is modified in the PR (so the change is recorded).
+#   2. CHANGELOG.md has a "## [<head version>] - <date>" heading matching the bumped
+#      package.json version (so every release is recorded under its own version).
 # Both checks must pass; the job fails with an actionable message otherwise.
 
 on:
@@ -32,19 +33,22 @@ jobs:
 
           BASE="origin/$BASE_REF"
 
-          # --- Check (b): CHANGELOG.md must be modified in this PR ---------------
-          if git diff --quiet "$BASE"...HEAD -- CHANGELOG.md; then
-            echo "::error::CHANGELOG.md was not modified in this PR."
-            echo "Add an entry under the '## [Unreleased]' section of CHANGELOG.md describing your change."
-            exit 1
-          fi
-
           # --- Read base and head versions from package.json --------------------
           BASE_VERSION="$(git show "$BASE:package.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).version||""))}catch(e){process.stdout.write("")}})')"
           HEAD_VERSION="$(node -e 'process.stdout.write(String(require("./package.json").version||""))')"
 
           echo "Base version:  ${BASE_VERSION:-<none>}"
           echo "Head version:  ${HEAD_VERSION:-<none>}"
+
+          # --- Check (b): CHANGELOG.md has a heading for the head version -------
+          # Match "## [<head version>] - <date>" so every release is recorded
+          # under its own versioned, dated section (the [Unreleased] section is
+          # no longer used).
+          if ! grep -qE "^## \[${HEAD_VERSION//./\\.}\] - " CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## [$HEAD_VERSION] - <date>' heading."
+            echo "Add a '## [$HEAD_VERSION] - $(date +%Y-%m-%d)' section at the top of CHANGELOG.md describing your change."
+            exit 1
+          fi
 
           # --- Check (a): version must be a valid semver, strictly greater ------
           # Parse major.minor.patch (ignoring any pre-release/build metadata) and
@@ -85,4 +89,4 @@ jobs:
               ;;
           esac
 
-          echo "All checks passed: version bumped and CHANGELOG.md updated."
+          echo "All checks passed: version bumped and CHANGELOG.md has a [$HEAD_VERSION] section."

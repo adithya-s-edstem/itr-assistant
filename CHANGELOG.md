@@ -7,17 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Convention
 
-- **Every PR** adds at least one entry under the `## [Unreleased]` section below,
-  and bumps the `version` field in `package.json` to a valid semver strictly greater
-  than the version on `main`. This is enforced in CI by
+- **Every PR** bumps the `version` field in `package.json` to a valid semver strictly
+  greater than the version on `main`, and adds a new versioned, dated heading at the
+  top of the log (e.g. `## [0.2.0] - 2026-08-01`) matching that `package.json` version,
+  with at least one entry describing the change. This is enforced in CI by
   `.github/workflows/changelog-semver.yml`.
-- **On release**, the accumulated `## [Unreleased]` items are moved under a new
-  versioned, dated heading (e.g. `## [0.2.0] - 2026-08-01`) matching the released
-  `package.json` version, and a fresh empty `## [Unreleased]` section is left at the top.
 - Group entries under the standard change types: `Added`, `Changed`, `Deprecated`,
   `Removed`, `Fixed`, `Security`.
 
-## [Unreleased]
+## [0.1.16] - 2026-07-07
+
+### Changed
+
+- Migrated the build/test toolchain to Vite+ (`vite-plus`, aliased `vp`) and upgraded
+  to TypeScript 6; npm scripts now wrap the `vp` commands and `vp check` runs
+  type-aware format + lint + type-check. Oxfmt formats app code while prose, the
+  `.claude/` harness, and `dist/` are left unformatted.
+- Documented the new toolchain in `CLAUDE.md` and `README.md`.
 
 ## [0.1.15] - 2026-07-07
 
