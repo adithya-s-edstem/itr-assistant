@@ -19,6 +19,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Surcharge marginal relief now peels capital gains back to the crossed threshold in
+  the tax-at-threshold baseline (#48). Previously the baseline held the **full** actual
+  special-rate CG tax (both the capped 111A/112A pool and the 112 pool), so when
+  capital gains — not slab income — were the marginal income crossing a surcharge
+  threshold, the CG tax cancelled between the actual tax and the baseline and the
+  incremental tax on the above-threshold CG was never credited, silently over-charging
+  surcharge. The baseline now reduces the CG pool by the gain that sits above the
+  threshold (`totalCg − min(totalCg, threshold − slabIncome)`), valued at the marginal
+  CG rate (highest-rate lots first, matching the set-off convention). This corrects the
+  #11 convention: e.g. 50L slab + 1L §112 gain now nets ₹87,500 surcharge (was ₹1,00,000),
+  and the #45 case (1Cr slab + 1,00,50,000 §111A gain) nets ₹7,27,000 (was ₹7,38,500),
+  both matching the official calculator. `computeCapitalGains` now exposes the surviving
+  `specialRateLots` (`src/engine/capitalGains.ts`) that `computeSurcharge`
+  (`src/engine/surcharge.ts`) consumes for the peel-back.
+
 ### Added
 
 - Capital-loss set-off and carry-forward (#18). Capital losses are no longer floored
