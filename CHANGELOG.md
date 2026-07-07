@@ -31,6 +31,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `salary.exemptAllowances` figure. UI-only — the engine and `TaxReturn` model are
   unchanged. README limitation #5 refined accordingly. (#19)
 
+### Added
+
+- Backfilled focused unit tests for previously untested engine and ITR modules
+  (`src/engine/rebate.test.ts`, `src/engine/incomeHeads.test.ts`,
+  `src/engine/cess.test.ts`, `src/itr/export.test.ts`). They cover the 87A rebate
+  (granted below the limit, denied above and to non-residents) and its marginal-relief
+  branch; the per-head income calculations (salary standard deduction per regime,
+  house-property 30% deduction / SOP-vs-LOP / interest, business loss preserved, and
+  the §71 salary-protected set-off); the cess rate on (tax + surcharge); and
+  `buildItrExport`'s form routing (ITR-1/ITR-2 payloads and the ITR-3 "export pending"
+  throw). All assert current behaviour with hand-verified arithmetic. (#15)
+
 ### Fixed
 
 - Surcharge on capital gains is now correct for high-income taxpayers (#11, #17).
