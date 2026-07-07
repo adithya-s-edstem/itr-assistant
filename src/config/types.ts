@@ -95,6 +95,14 @@ export interface RegimeConfig {
    * applies (old regime); omitted for the new regime.
    */
   interestDeduction?: InterestDeductionConfig;
+  /**
+   * Per-section statutory caps for the Chapter VI-A deductions that carry a fixed
+   * ceiling (80C, 80CCD(1B)). Present only where Chapter VI-A applies (old regime).
+   * The ITR JSON mapper reads these to itemise the engine's allowed deduction total
+   * into the per-section `DeductUndChapVIA` breakup the portal expects — rates/caps
+   * stay in config, never inlined in the mapper.
+   */
+  chapterVIACaps?: { s80C: number; s80CCD1B: number };
 }
 
 /** Top-level config for an assessment year. */
