@@ -165,3 +165,15 @@ export function emptyReturn(assessmentYear: AssessmentYear): TaxReturn {
     },
   };
 }
+
+/**
+ * Backfill a persisted (possibly older) return with defaults for any top-level
+ * field it lacks, so a return saved before a field was added — e.g.
+ * `broughtForwardCapitalLosses` — rehydrates into a complete `TaxReturn` instead
+ * of one with `undefined` holes. One level deep, matching the store's merge
+ * strategy: persisted values win, missing keys fall back to `emptyReturn`.
+ */
+export function withReturnDefaults(persisted: Partial<TaxReturn> | undefined): TaxReturn {
+  const ay = persisted?.assessmentYear ?? "2026-27";
+  return { ...emptyReturn(ay), ...(persisted ?? {}) };
+}

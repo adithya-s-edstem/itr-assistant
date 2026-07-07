@@ -36,6 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`src/ui/interview/InvestmentsScreen.tsx`, `ResultScreen.tsx`). The eight-year
   expiry is not tracked per vintage — the running brought-forward balance is
   re-entered each year; the README known-limitation is refined accordingly.
+  Adding a new `TaxReturn` field also required a persist backfill: the store's
+  `merge` now runs `withReturnDefaults` (`src/model/return.ts`) so returns saved
+  before this field rehydrate into a complete model instead of one with an
+  `undefined` hole (`src/store/store.ts`).
 
 ### Changed
 
