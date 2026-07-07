@@ -213,6 +213,10 @@ describe("computeReturn — Section 288A rounding of total income before tax", (
 describe("computeReturn — regime recommendation with deductions", () => {
   it("prefers old regime when large deductions outweigh new-regime slabs", () => {
     const r = emptyReturn("2026-27");
+    // Senior citizen: the ₹50,000 80D claim below is the senior health-insurance
+    // limit (a non-senior would be capped at ₹25,000 — see issue #4). The higher
+    // senior basic exemption does not affect the figures asserted here.
+    r.personal.dateOfBirth = "1958-01-01";
     r.salary.grossSalary = 1500000;
     r.deductions.s80C = 150000;
     r.deductions.s80CCD1B = 50000;

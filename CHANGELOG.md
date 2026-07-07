@@ -43,6 +43,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- 80D and 80G Chapter VI-A deductions are no longer passed through uncapped. 80D
+  is now capped at the age-banded statutory limit (₹25,000, or ₹50,000 from age
+  60), and 80G is capped at the §80G(4) qualifying limit (10% of gross total
+  income). Both caps live in per-AY config (`chapterVIACaps`). Simplifications:
+  the single 80D figure is capped by the taxpayer's own age band (no separate
+  parents' bucket), and 80G applies only the aggregate qualifying limit (no
+  50%/100% donee-category split). (#4)
 - ITR-1 mapper no longer misattributes the employer-NPS 80CCD(2) deduction to the
   80TTA/80TTB interest line; it is now itemised as `Section80CCDEmployer` under
   both regimes. (#7)

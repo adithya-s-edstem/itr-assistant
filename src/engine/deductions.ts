@@ -1,9 +1,8 @@
 import type { Deductions, OtherSourcesIncome } from "../model/return";
-import type { InterestDeductionConfig } from "../config/types";
-
-/** Statutory caps for Chapter VI-A deductions modelled here. */
-const CAP_80C = 150000;
-const CAP_80CCD1B = 50000;
+import type {
+  ChapterVIACapsConfig,
+  InterestDeductionConfig,
+} from "../config/types";
 
 /**
  * Interest-income deduction under the old regime. 80TTA and 80TTB are mutually
@@ -33,19 +32,63 @@ function interestDeduction(
 }
 
 /**
- * Total Chapter VI-A deductions (old regime only). Each component is capped at its
- * statutory limit. The savings/interest component is 80TTA or 80TTB depending on
- * the taxpayer's age and residency — see `interestDeduction`.
+ * 80D health-insurance deduction, capped at the age-appropriate statutory limit.
+ * The senior limit applies from `cfg.seniorMinAge` (age 60); a `null` age (blank
+ * DOB) conservatively uses the non-senior limit. Unlike 80TTB the senior 80D
+ * limit is not residency-gated, so age alone selects the band. See
+ * `ChapterVIACapsConfig.s80D` for the modelling simplifications (single figure,
+ * no separate parents' bucket).
+ */
+function medicalInsuranceDeduction(
+  claimed: number,
+  cfg: ChapterVIACapsConfig["s80D"],
+  age: number | null,
+): number {
+  const cap = age !== null && age >= cfg.seniorMinAge ? cfg.senior : cfg.self;
+  return Math.min(Math.max(0, claimed), cap);
+}
+
+/**
+ * 80G donation deduction, capped at the §80G(4) aggregate qualifying limit:
+ * `cfg.qualifyingLimitRate` of gross total income. See
+ * `ChapterVIACapsConfig.s80G` for the modelling simplifications (single figure,
+ * no 50%/100% donee-category split, GTI used as a proxy for adjusted GTI).
+ */
+function donationDeduction(
+  claimed: number,
+  grossTotalIncome: number,
+  cfg: ChapterVIACapsConfig["s80G"],
+): number {
+  const qualifyingLimit = Math.floor(
+    Math.max(0, grossTotalIncome) * cfg.qualifyingLimitRate,
+  );
+  return Math.min(Math.max(0, claimed), qualifyingLimit);
+}
+
+/**
+ * Total Chapter VI-A deductions (old regime only). Each modelled component is
+ * capped at its statutory limit, with every cap/rate read from `caps` (nothing is
+ * hardcoded here):
+ *  - 80C and 80CCD(1B): fixed rupee ceilings.
+ *  - 80D: age-banded ceiling (senior uplift from `caps.s80D.seniorMinAge`).
+ *  - 80G: capped at `caps.s80G.qualifyingLimitRate` of `grossTotalIncome`.
+ *  - 80TTA/80TTB: age- and residency-dependent — see `interestDeduction`.
+ * `deductions.other` (miscellaneous Chapter VI-A claims not modelled per-section)
+ * is passed through uncapped.
  */
 export function totalChapterVIA(
   deductions: Deductions,
   otherSources: OtherSourcesIncome,
+  grossTotalIncome: number,
+  caps: ChapterVIACapsConfig,
   interestCfg: InterestDeductionConfig,
   age: number | null,
   isResident: boolean,
 ): number {
-  const s80C = Math.min(deductions.s80C, CAP_80C);
-  const s80CCD1B = Math.min(deductions.s80CCD1B, CAP_80CCD1B);
+  const s80C = Math.min(deductions.s80C, caps.s80C);
+  const s80CCD1B = Math.min(deductions.s80CCD1B, caps.s80CCD1B);
+  const s80D = medicalInsuranceDeduction(deductions.s80D, caps.s80D, age);
+  const s80G = donationDeduction(deductions.s80G, grossTotalIncome, caps.s80G);
   const interest = interestDeduction(
     deductions,
     otherSources,
@@ -53,7 +96,5 @@ export function totalChapterVIA(
     age,
     isResident,
   );
-  return (
-    s80C + s80CCD1B + interest + deductions.s80D + deductions.s80G + deductions.other
-  );
+  return s80C + s80CCD1B + s80D + s80G + interest + deductions.other;
 }
