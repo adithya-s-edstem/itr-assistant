@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useReturnStore } from "../../store/store";
 import { Screen, MoneyInput, Explainer, YesNo } from "../components";
 import { formatINR } from "../format";
-import { hraExemption } from "../helpers/hra";
+import { hraExemption, type HraInputs } from "../helpers/hra";
+import { totalExemptAllowances } from "../helpers/exemptAllowances";
 
 export function SalaryScreen() {
   const salary = useReturnStore((s) => s.ret.salary);
@@ -10,17 +11,46 @@ export function SalaryScreen() {
   const update = useReturnStore((s) => s.update);
 
   // The HRA helper's raw inputs are a calculation aid; only the resulting
-  // tax-free amount is saved (into salary.exemptAllowances).
+  // tax-free amount is saved. It is combined with any other exempt allowances
+  // (e.g. LTA, entered manually) into the single salary.exemptAllowances figure.
   const [useHra, setUseHra] = useState<boolean | undefined>(salary.exemptAllowances > 0 ? true : undefined);
-  const [hra, setHra] = useState({ hraReceived: 0, rentPaid: 0, basicSalary: 0, metro: true });
+  const [hra, setHra] = useState<HraInputs>({ hraReceived: 0, rentPaid: 0, basicSalary: 0, metro: true });
+  const [otherExempt, setOtherExempt] = useState(0);
 
-  function recomputeHra(next: typeof hra) {
+  const hraExempt = useHra ? hraExemption(hra) : 0;
+
+  // Recompute salary.exemptAllowances from the current HRA inputs + manual LTA.
+  function writeExempt(nextHra: HraInputs, nextUseHra: boolean | undefined, nextOther: number) {
+    update({ salary: { exemptAllowances: totalExemptAllowances(nextUseHra ? nextHra : null, nextOther) } });
+  }
+
+  function recomputeHra(next: HraInputs) {
     setHra(next);
-    update({ salary: { exemptAllowances: hraExemption(next) } });
+    writeExempt(next, useHra, otherExempt);
+  }
+
+  function toggleHra(next: boolean) {
+    setUseHra(next);
+    writeExempt(hra, next, otherExempt);
+  }
+
+  function changeOther(next: number) {
+    setOtherExempt(next);
+    writeExempt(hra, useHra, next);
   }
 
   return (
-    <Screen eyebrow="Your salary" title="How much did your job pay you?">
+    <Screen
+      eyebrow="Your salary"
+      title="How much did your job pay you?"
+      intro={
+        <p className="muted small">
+          Type these figures in yourself from your Form 16 or payslip — there's no
+          automatic Form 16, AIS or bank/broker import, and HRA/LTA exemptions are
+          the amounts you provide (the calculator below is just an aid).
+        </p>
+      }
+    >
       <div className="stack">
         <MoneyInput
           label="Total salary for the year, before tax"
@@ -35,7 +65,7 @@ export function SalaryScreen() {
 
         <div className="field">
           <span className="field-label">Do you rent a home and get HRA in your salary?</span>
-          <YesNo value={useHra} onChange={setUseHra} />
+          <YesNo value={useHra} onChange={toggleHra} />
           <Explainer label="What's HRA?">
             House Rent Allowance is a part of many salaries. If you pay rent, some of it
             is tax-free. Answer yes and we'll work out the tax-free amount for you.
@@ -70,11 +100,29 @@ export function SalaryScreen() {
               />
             </div>
             <p className="result-hint">
-              Tax-free portion of your HRA: <strong>{formatINR(salary.exemptAllowances)}</strong>
+              Tax-free portion of your HRA: <strong>{formatINR(hraExempt)}</strong>
               <br />
               <span className="muted small">We subtract this automatically.</span>
             </p>
           </div>
+        )}
+
+        <MoneyInput
+          label="Other tax-free allowances, e.g. LTA (leave blank if none)"
+          value={otherExempt}
+          hint={<Explainer label="What goes here?">
+            Any exempt allowance other than HRA — most commonly Leave Travel Allowance
+            (LTA). We don't work these out for you: enter the exempt amount from your
+            Form 16 / payslip. It's added to the HRA figure above and subtracted from
+            your taxable salary.
+          </Explainer>}
+          onChange={changeOther}
+        />
+
+        {salary.exemptAllowances > 0 && (
+          <p className="result-hint">
+            Total tax-free allowances we'll subtract: <strong>{formatINR(salary.exemptAllowances)}</strong>
+          </p>
         )}
 
         <MoneyInput
