@@ -74,9 +74,23 @@ function computeRegime(
   const other = otherSourcesIncome(ret.otherSources);
   const normalGross = salary + houseProperty + business + other;
 
+  // An RNOR (resident but not ordinarily resident) is still a resident; only a
+  // non-resident (NRI) is denied resident-only benefits (87A rebate below, the
+  // senior/super-senior basic-exemption bands, and the 80TTB interest deduction).
+  const isResident = ret.personal.residentialStatus !== "NRI";
+  // Age as on 1 April of the assessment year — drives both the senior basic
+  // exemption and the 80TTA/80TTB choice.
+  const age = ageForFinancialYear(ret.personal.dateOfBirth, config.financialYear);
+
   const chapterVIA =
-    regime === "old" && regimeCfg.allowsChapterVIA
-      ? totalChapterVIA(ret.deductions, ret.otherSources)
+    regime === "old" && regimeCfg.allowsChapterVIA && regimeCfg.interestDeduction
+      ? totalChapterVIA(
+          ret.deductions,
+          ret.otherSources,
+          regimeCfg.interestDeduction,
+          age,
+          isResident,
+        )
       : 0;
   // §288A: round the slab-rate taxable income to the nearest ₹10 before tax is
   // charged on it. Odd-rupee figures reach this line routinely (e.g. the 30%
@@ -88,16 +102,10 @@ function computeRegime(
   const cg = computeCapitalGains(ret.capitalGains, config.capitalGains);
   const totalIncome = taxableNormal + cg.taxableGains;
 
-  // An RNOR (resident but not ordinarily resident) is still a resident; only a
-  // non-resident (NRI) is denied resident-only benefits (87A rebate below, and the
-  // senior/super-senior basic-exemption bands here).
-  const isResident = ret.personal.residentialStatus !== "NRI";
-
   // The old-regime basic exemption rises for senior/super-senior citizens, but the
   // higher exemption is available only to *resident* individuals — a non-resident
   // of any age gets the ordinary exemption. So pick the age-banded slab set only
   // for residents; NRIs always use the default slabs.
-  const age = ageForFinancialYear(ret.personal.dateOfBirth, config.financialYear);
   const slabs = isResident ? slabsForAge(regimeCfg, age) : regimeCfg.slabs;
 
   const normalTax = slabTax(taxableNormal, slabs);

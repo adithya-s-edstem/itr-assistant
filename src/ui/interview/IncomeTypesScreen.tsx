@@ -47,7 +47,7 @@ export function IncomeTypesScreen() {
       case "interest":
         return update({
           otherSources: { savingsInterest: 0, fixedDepositInterest: 0, dividends: 0, other: 0 },
-          deductions: { s80TTA: 0 },
+          deductions: { s80TTA: 0, s80TTB: 0 },
         });
     }
   }

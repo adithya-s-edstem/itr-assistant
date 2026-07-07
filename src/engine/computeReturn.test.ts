@@ -228,3 +228,47 @@ describe("computeReturn — regime recommendation with deductions", () => {
     );
   });
 });
+
+describe("computeReturn — 80TTB senior interest deduction (old regime)", () => {
+  /** Old-regime return earning `savings` + `fd` interest, plus a claimed 80TTA/80TTB. */
+  function interestReturn(
+    dateOfBirth: string,
+    savings: number,
+    fd: number,
+  ): TaxReturn {
+    const r = emptyReturn("2025-26");
+    r.personal.dateOfBirth = dateOfBirth;
+    r.otherSources.savingsInterest = savings;
+    r.otherSources.fixedDepositInterest = fd;
+    // The UI declares the statutory maxima for both; the engine picks and caps.
+    r.deductions.s80TTA = 10000;
+    r.deductions.s80TTB = 50000;
+    return r;
+  }
+
+  it("deducts ₹50,000 under 80TTB for a senior with ₹11L interest", () => {
+    // Senior (born 01-Jan-1960 → age 65). Interest income ₹50,000 savings + ₹10,50,000
+    // FD = ₹11,00,000. 80TTB caps at ₹50,000 → taxable normal ₹10,50,000.
+    // Senior slabs (AY 2025-26): 3-5L @5% = 10,000; 5-10L @20% = 1,00,000;
+    // 10L-10.5L @30% = 15,000 → slab tax 1,25,000. Income > ₹5L → no 87A.
+    // + 4% cess = 1,30,000.
+    const c = computeReturn(interestReturn("1960-01-01", 50000, 1050000));
+    expect(c.old.income.chapterVIA).toBe(50000);
+    expect(c.old.income.taxableNormal).toBe(1050000);
+    expect(c.old.tax.slabTax).toBe(125000);
+    expect(c.old.tax.rebate87A).toBe(0);
+    expect(c.old.tax.totalLiability).toBe(130000);
+  });
+
+  it("limits a non-senior (age 59) to 80TTA on savings interest only", () => {
+    // Same interest, but born 01-Jan-1966 → age 59 (not a senior). Only 80TTA applies:
+    // ₹10,000 (savings capped) → taxable normal ₹10,90,000. Default slabs:
+    // 2.5-5L @5% = 12,500; 5-10L @20% = 1,00,000; 10L-10.9L @30% = 27,000 → 1,39,500.
+    // + 4% cess = 1,45,080.
+    const c = computeReturn(interestReturn("1966-01-01", 50000, 1050000));
+    expect(c.old.income.chapterVIA).toBe(10000);
+    expect(c.old.income.taxableNormal).toBe(1090000);
+    expect(c.old.tax.slabTax).toBe(139500);
+    expect(c.old.tax.totalLiability).toBe(145080);
+  });
+});
