@@ -60,6 +60,45 @@ describe("computeReturn — old regime rebate", () => {
   });
 });
 
+describe("computeReturn — 87A rebate denied to non-residents", () => {
+  it("charges full slab tax to an NRI within the new-regime rebate limit (AY 2026-27)", () => {
+    // gross 12,75,000 -> taxable normal 12,00,000 (75k std deduction), i.e. exactly
+    // at the 12L rebate limit. A RESIDENT gets the full 60,000 rebate and pays nil
+    // (see the "zero tax at 12.75L salary" case above); an NRI is not entitled to
+    // 87A, so pays full slab tax: 60,000 + 4% cess = 62,400.
+    const r = salaryReturn("2026-27", 1275000);
+    r.personal.residentialStatus = "NRI";
+    const c = computeReturn(r);
+    expect(c.new.income.taxableNormal).toBe(1200000);
+    expect(c.new.tax.slabTax).toBe(60000);
+    expect(c.new.tax.rebate87A).toBe(0);
+    expect(c.new.tax.totalLiability).toBe(62400);
+    expect(c.recommended).toBe("new");
+  });
+
+  it("charges full slab tax to an NRI within the old-regime rebate limit (AY 2025-26)", () => {
+    // gross 5,50,000 -> taxable normal 5,00,000 (50k std deduction). A RESIDENT gets
+    // the 12,500 rebate and pays nil; an NRI pays full slab tax: 12,500 + 4% cess
+    // = 13,000.
+    const r = salaryReturn("2025-26", 550000);
+    r.personal.residentialStatus = "NRI";
+    const c = computeReturn(r);
+    expect(c.old.income.taxableNormal).toBe(500000);
+    expect(c.old.tax.slabTax).toBe(12500);
+    expect(c.old.tax.rebate87A).toBe(0);
+    expect(c.old.tax.totalLiability).toBe(13000);
+  });
+
+  it("denies the rebate to an RNOR too — only RES qualifies (AY 2026-27)", () => {
+    // RNOR is a non-resident for 87A purposes; treated the same as NRI.
+    const r = salaryReturn("2026-27", 1275000);
+    r.personal.residentialStatus = "RNOR";
+    const c = computeReturn(r);
+    expect(c.new.tax.rebate87A).toBe(0);
+    expect(c.new.tax.totalLiability).toBe(62400);
+  });
+});
+
 describe("computeReturn — regime recommendation with deductions", () => {
   it("prefers old regime when large deductions outweigh new-regime slabs", () => {
     const r = emptyReturn("2026-27");

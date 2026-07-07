@@ -85,9 +85,16 @@ function computeRegime(
   const specialTax = cg.tax;
 
   // 87A rebate applies only against normal (slab) tax, never against special-rate
-  // capital-gains tax. Rebate and marginal relief are mutually exclusive.
-  const rebate = rebate87A(totalIncome, normalTax, regimeCfg.rebate);
-  const marginalRelief = rebateMarginalRelief(totalIncome, normalTax, regimeCfg.rebate);
+  // capital-gains tax. Rebate and marginal relief are mutually exclusive, and both
+  // are available only to resident individuals (not NRI/RNOR).
+  const isResident = ret.personal.residentialStatus === "RES";
+  const rebate = rebate87A(totalIncome, normalTax, regimeCfg.rebate, isResident);
+  const marginalRelief = rebateMarginalRelief(
+    totalIncome,
+    normalTax,
+    regimeCfg.rebate,
+    isResident,
+  );
   const totalRebate = rebate + marginalRelief;
   const normalTaxAfterRebate = Math.max(0, normalTax - totalRebate);
 
