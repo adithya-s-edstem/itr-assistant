@@ -1,0 +1,74 @@
+# ITR Assistant
+
+A **personal, fully-offline** web app for preparing Indian income tax returns. It
+computes your tax under **both the old and new regimes**, recommends the cheaper one,
+picks the correct **ITR form**, and generates the **ITR JSON** you upload manually at
+[incometax.gov.in](https://incometax.gov.in).
+
+Everything runs in your browser. Your financial data is stored locally (IndexedDB)
+and **never leaves your device** — there is no server and no account.
+
+> **This tool prepares a return; it does not file it.** Submission and e-verification
+> (Aadhaar OTP / EVC) happen on the government portal. It is an aid, not a substitute
+> for professional advice on complex cases.
+
+## Running it
+
+```bash
+npm install
+npm run dev       # start the app (http://localhost:5173)
+npm test          # run the tax-engine test suite
+npm run build     # production build into dist/
+```
+
+## What it supports
+
+- **Assessment years:** AY 2025-26 (FY 2024-25) and AY 2026-27 (FY 2025-26), fully
+  data-driven in `src/config/ay*.ts`.
+- **Regimes:** old vs new, with slabs, standard deduction, Section 87A rebate
+  (incl. marginal relief), surcharge (incl. marginal relief), and 4% cess.
+- **Income heads:** salary, house property (SOP/LOP), capital gains (111A / 112A /
+  112 with the 23-Jul-2024 rate split), business/profession (incl. presumptive),
+  and other sources.
+- **Chapter VI-A deductions:** 80C, 80CCD(1B), 80D, 80TTA, 80G and others (old regime).
+- **Form selection:** ITR-1 (Sahaj), ITR-2, ITR-3.
+- **JSON export:** implemented for **ITR-1**. ITR-2 / ITR-3 compute correctly and
+  show a clear "export pending" message (build order: ITR-1 → ITR-2 → ITR-3).
+
+## Architecture
+
+```
+src/
+  config/    per-AY rate tables (data only — the engine never hardcodes rates)
+  engine/    PURE, tested tax computation (slabs, rebate, surcharge, cess, CG)
+  model/     the taxpayer's return data model
+  itr/       form selection, JSON mappers, schema validation
+  store/     Zustand state + IndexedDB persistence
+  ui/        the guided wizard (setup → income → deductions → taxes → compare → export)
+```
+
+The tax engine is independent of the UI and covered by unit tests with values
+hand-verified against the official IT Dept calculator.
+
+## Known limitations (verify before relying on it)
+
+These are deliberate simplifications, called out so you know what to double-check:
+
+1. **Official JSON schema not bundled.** The ITR-1 export mirrors the shape of the
+   portal's JSON schema but is **not validated against the official schema**. Before
+   uploading, download the current schema from the portal into `src/itr/schema/`,
+   pass it to `validateItrJson`, and reconcile field names. Always test-upload to the
+   portal's offline utility first.
+2. **Basic-exemption shortfall on capital gains not applied.** A resident whose
+   normal income is below the basic exemption can set the unused exemption against
+   special-rate capital gains. The engine does not yet model this, so it may overstate
+   tax for low-income-plus-capital-gains cases.
+3. **Surcharge cap on 111A/112A gains.** Surcharge on these gains is separately capped
+   at 15%; only the whole-return new-regime 25% cap is modelled so far.
+4. **Capital-loss set-off / carry-forward** across heads and years is not modelled;
+   a loss-making bucket is floored at zero.
+5. HRA/LTA exemption computation, and Form-16 / AIS / broker imports, are out of scope
+   (enter exempt allowances and net figures manually).
+
+Cross-check every computed figure against the official IT Dept tax calculator before
+filing.

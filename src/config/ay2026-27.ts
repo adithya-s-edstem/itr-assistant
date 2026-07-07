@@ -1,0 +1,69 @@
+import type { TaxConfig } from "./types";
+
+/**
+ * Assessment Year 2026-27 (Financial Year 2025-26).
+ *
+ * New-regime slabs & rebate reflect Budget 2025:
+ *   - revised slabs (0-4L nil ... >24L 30%)
+ *   - standard deduction Rs 75,000
+ *   - 87A: total income up to Rs 12,00,000 -> tax nil (max rebate Rs 60,000)
+ *
+ * Old regime is unchanged from prior years.
+ * Cross-check every figure against the official IT Dept calculator before relying on it.
+ */
+export const AY_2026_27: TaxConfig = {
+  assessmentYear: "2026-27",
+  financialYear: "2025-26",
+  cessRate: 0.04,
+
+  new: {
+    slabs: [
+      { upTo: 400000, rate: 0 },
+      { upTo: 800000, rate: 0.05 },
+      { upTo: 1200000, rate: 0.1 },
+      { upTo: 1600000, rate: 0.15 },
+      { upTo: 2000000, rate: 0.2 },
+      { upTo: 2400000, rate: 0.25 },
+      { upTo: null, rate: 0.3 },
+    ],
+    standardDeduction: 75000,
+    rebate: { totalIncomeLimit: 1200000, maxRebate: 60000 },
+    surchargeBands: [
+      { incomeAbove: 5000000, rate: 0.1 },
+      { incomeAbove: 10000000, rate: 0.15 },
+      { incomeAbove: 20000000, rate: 0.25 },
+    ],
+    surchargeCap: 0.25,
+    allowsChapterVIA: false,
+  },
+
+  old: {
+    slabs: [
+      { upTo: 250000, rate: 0 },
+      { upTo: 500000, rate: 0.05 },
+      { upTo: 1000000, rate: 0.2 },
+      { upTo: null, rate: 0.3 },
+    ],
+    standardDeduction: 50000,
+    rebate: { totalIncomeLimit: 500000, maxRebate: 12500 },
+    surchargeBands: [
+      { incomeAbove: 5000000, rate: 0.1 },
+      { incomeAbove: 10000000, rate: 0.15 },
+      { incomeAbove: 20000000, rate: 0.25 },
+      { incomeAbove: 50000000, rate: 0.37 },
+    ],
+    surchargeCap: null,
+    allowsChapterVIA: true,
+  },
+
+  capitalGains: {
+    rateChangeDate: "2024-07-23",
+    // FY 2025-26 is entirely post-change, but keep both for a shared engine path.
+    stcg111A: { pre: 0.15, post: 0.2 },
+    ltcg112A: {
+      pre: { rate: 0.1, exemption: 100000 },
+      post: { rate: 0.125, exemption: 125000 },
+    },
+    ltcg112: { pre: 0.2, post: 0.125 },
+  },
+};

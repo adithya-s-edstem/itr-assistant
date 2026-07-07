@@ -1,0 +1,150 @@
+import type { Regime, TaxConfig } from "../config/types";
+import { getConfig } from "../config";
+import type { TaxReturn } from "../model/return";
+import { computeCapitalGains, type CapitalGainsResult } from "./capitalGains";
+import { computeCess } from "./cess";
+import { totalChapterVIA } from "./deductions";
+import {
+  businessIncome,
+  otherSourcesIncome,
+  salaryIncome,
+  totalHousePropertyIncome,
+} from "./incomeHeads";
+import { rebate87A, rebateMarginalRelief } from "./rebate";
+import { slabTax } from "./slabTax";
+import { computeSurcharge } from "./surcharge";
+
+/** Section 288B: round final tax liability to the nearest multiple of ten. */
+function roundToTen(amount: number): number {
+  return Math.round(amount / 10) * 10;
+}
+
+export interface RegimeComputation {
+  regime: Regime;
+  /** Sum of taxes paid via TDS / advance / self-assessment. */
+  taxesPaid: number;
+  income: {
+    salary: number;
+    houseProperty: number;
+    business: number;
+    otherSources: number;
+    /** Slab-rate income after Chapter VI-A deductions. */
+    taxableNormal: number;
+    chapterVIA: number;
+    capitalGainsTaxable: number;
+    /** Total income = taxable normal + taxable capital gains. */
+    totalIncome: number;
+  };
+  tax: {
+    slabTax: number;
+    capitalGainsTax: number;
+    rebate87A: number;
+    surcharge: number;
+    cess: number;
+    /** Final rounded liability. */
+    totalLiability: number;
+  };
+  capitalGains: CapitalGainsResult;
+  /** Positive => balance payable; use `refund` for the opposite. */
+  balancePayable: number;
+  refund: number;
+}
+
+export interface ReturnComputation {
+  assessmentYear: string;
+  old: RegimeComputation;
+  new: RegimeComputation;
+  /** Regime with the lower total liability. */
+  recommended: Regime;
+  savings: number;
+}
+
+function computeRegime(
+  ret: TaxReturn,
+  config: TaxConfig,
+  regime: Regime,
+): RegimeComputation {
+  const regimeCfg = config[regime];
+
+  const salary = salaryIncome(ret.salary, regimeCfg, regime);
+  const houseProperty = totalHousePropertyIncome(ret.houseProperties, regime);
+  const business = businessIncome(ret.business);
+  const other = otherSourcesIncome(ret.otherSources);
+  const normalGross = salary + houseProperty + business + other;
+
+  const chapterVIA =
+    regime === "old" && regimeCfg.allowsChapterVIA
+      ? totalChapterVIA(ret.deductions, ret.otherSources)
+      : 0;
+  const taxableNormal = Math.max(0, normalGross - chapterVIA);
+
+  const cg = computeCapitalGains(ret.capitalGains, config.capitalGains);
+  const totalIncome = taxableNormal + cg.taxableGains;
+
+  const normalTax = slabTax(taxableNormal, regimeCfg.slabs);
+  const specialTax = cg.tax;
+
+  // 87A rebate applies only against normal (slab) tax, never against special-rate
+  // capital-gains tax. Rebate and marginal relief are mutually exclusive.
+  const rebate = rebate87A(totalIncome, normalTax, regimeCfg.rebate);
+  const marginalRelief = rebateMarginalRelief(totalIncome, normalTax, regimeCfg.rebate);
+  const totalRebate = rebate + marginalRelief;
+  const normalTaxAfterRebate = Math.max(0, normalTax - totalRebate);
+
+  const taxAfterRebate = normalTaxAfterRebate + specialTax;
+  const surcharge = computeSurcharge(taxAfterRebate, totalIncome, regimeCfg, (inc) =>
+    slabTax(inc, regimeCfg.slabs),
+  );
+  const cess = computeCess(taxAfterRebate + surcharge, config.cessRate);
+  const totalLiability = roundToTen(taxAfterRebate + surcharge + cess);
+
+  const taxesPaid =
+    ret.taxesPaid.tdsSalary +
+    ret.taxesPaid.tdsOther +
+    ret.taxesPaid.advanceTax +
+    ret.taxesPaid.selfAssessmentTax;
+  const balance = totalLiability - taxesPaid;
+
+  return {
+    regime,
+    taxesPaid,
+    income: {
+      salary,
+      houseProperty,
+      business,
+      otherSources: other,
+      taxableNormal,
+      chapterVIA,
+      capitalGainsTaxable: cg.taxableGains,
+      totalIncome,
+    },
+    tax: {
+      slabTax: normalTax,
+      capitalGainsTax: specialTax,
+      rebate87A: totalRebate,
+      surcharge,
+      cess,
+      totalLiability,
+    },
+    capitalGains: cg,
+    balancePayable: Math.max(0, balance),
+    refund: Math.max(0, -balance),
+  };
+}
+
+/** Compute the return under both regimes and recommend the cheaper one. */
+export function computeReturn(ret: TaxReturn): ReturnComputation {
+  const config = getConfig(ret.assessmentYear);
+  const oldC = computeRegime(ret, config, "old");
+  const newC = computeRegime(ret, config, "new");
+  const recommended: Regime =
+    newC.tax.totalLiability <= oldC.tax.totalLiability ? "new" : "old";
+  const savings = Math.abs(oldC.tax.totalLiability - newC.tax.totalLiability);
+  return {
+    assessmentYear: ret.assessmentYear,
+    old: oldC,
+    new: newC,
+    recommended,
+    savings,
+  };
+}

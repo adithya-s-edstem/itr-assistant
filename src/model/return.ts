@@ -1,0 +1,136 @@
+import type { AssessmentYear } from "../config/types";
+
+/**
+ * The taxpayer's return input — a plain, serializable data model captured by the
+ * UI wizard and consumed by the tax engine and ITR JSON mappers.
+ *
+ * All amounts are in whole INR.
+ */
+
+export type ResidentialStatus = "RES" | "RNOR" | "NRI";
+
+export interface PersonalInfo {
+  pan: string;
+  name: string;
+  dateOfBirth: string; // yyyy-mm-dd
+  residentialStatus: ResidentialStatus;
+  email: string;
+  mobile: string;
+  address: string;
+}
+
+export interface SalaryIncome {
+  /** Gross salary (Section 17(1) + perquisites + profits in lieu). */
+  grossSalary: number;
+  /** Exempt allowances (HRA, LTA etc.) already excluded from taxable salary. */
+  exemptAllowances: number;
+  /** Professional tax paid (Section 16(iii)), old regime only. */
+  professionalTax: number;
+}
+
+export interface HouseProperty {
+  /** "SOP" self-occupied, "LOP" let-out. */
+  type: "SOP" | "LOP";
+  /** Annual rent received (LOP only). */
+  annualRent: number;
+  /** Municipal taxes paid (LOP only). */
+  municipalTaxes: number;
+  /** Interest paid on housing loan (Section 24(b)). */
+  homeLoanInterest: number;
+}
+
+/** One capital-gains lot. `saleDate` decides pre/post 23-Jul-2024 rate. */
+export interface CapitalGainEntry {
+  id: string;
+  /** Which special-rate section applies. */
+  section: "111A" | "112A" | "112";
+  /** Net gain (sale consideration minus cost / indexed cost). Can be negative. */
+  gain: number;
+  /** Date of transfer (yyyy-mm-dd). */
+  saleDate: string;
+  label?: string;
+}
+
+export interface BusinessIncome {
+  /** Net profit from business/profession (P&L), non-presumptive. */
+  netProfit: number;
+  /** Presumptive income declared under 44AD/44ADA (0 if not presumptive). */
+  presumptiveIncome: number;
+  isPresumptive: boolean;
+}
+
+export interface OtherSourcesIncome {
+  savingsInterest: number;
+  fixedDepositInterest: number;
+  dividends: number;
+  other: number;
+}
+
+/** Chapter VI-A deductions — only relevant to the old regime. */
+export interface Deductions {
+  s80C: number; // capped at 1,50,000
+  s80CCD1B: number; // NPS, capped at 50,000
+  s80D: number; // medical insurance
+  s80TTA: number; // savings interest, capped at 10,000
+  s80G: number; // donations
+  other: number;
+}
+
+export interface TaxesPaid {
+  tdsSalary: number;
+  tdsOther: number;
+  advanceTax: number;
+  selfAssessmentTax: number;
+}
+
+export interface TaxReturn {
+  assessmentYear: AssessmentYear;
+  personal: PersonalInfo;
+  salary: SalaryIncome;
+  houseProperties: HouseProperty[];
+  capitalGains: CapitalGainEntry[];
+  business: BusinessIncome;
+  otherSources: OtherSourcesIncome;
+  deductions: Deductions;
+  taxesPaid: TaxesPaid;
+}
+
+/** A blank return for a given AY — used to seed the store. */
+export function emptyReturn(assessmentYear: AssessmentYear): TaxReturn {
+  return {
+    assessmentYear,
+    personal: {
+      pan: "",
+      name: "",
+      dateOfBirth: "",
+      residentialStatus: "RES",
+      email: "",
+      mobile: "",
+      address: "",
+    },
+    salary: { grossSalary: 0, exemptAllowances: 0, professionalTax: 0 },
+    houseProperties: [],
+    capitalGains: [],
+    business: { netProfit: 0, presumptiveIncome: 0, isPresumptive: false },
+    otherSources: {
+      savingsInterest: 0,
+      fixedDepositInterest: 0,
+      dividends: 0,
+      other: 0,
+    },
+    deductions: {
+      s80C: 0,
+      s80CCD1B: 0,
+      s80D: 0,
+      s80TTA: 0,
+      s80G: 0,
+      other: 0,
+    },
+    taxesPaid: {
+      tdsSalary: 0,
+      tdsOther: 0,
+      advanceTax: 0,
+      selfAssessmentTax: 0,
+    },
+  };
+}
