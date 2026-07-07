@@ -66,17 +66,42 @@ function donationDeduction(
 }
 
 /**
- * Total Chapter VI-A deductions (old regime only). Each modelled component is
- * capped at its statutory limit, with every cap/rate read from `caps` (nothing is
- * hardcoded here):
+ * Engine-allowed Chapter VI-A deduction, itemised per section. Every value is the
+ * amount the engine actually allows *after* applying the statutory cap, so the
+ * per-section figures always sum to `total` and can be consumed directly by the
+ * ITR mappers — no cap re-derivation or backing-out of the total.
+ *
+ * `s80CCD2` (employer's NPS) is left at 0 here because it is allowed under BOTH
+ * regimes and is computed separately in `computeReturn`; the caller folds the
+ * allowed 80CCD(2) into this structure and updates `total`. All other fields are
+ * old-regime-only and are 0 when Chapter VI-A does not apply.
+ */
+export interface ChapterVIABreakdown {
+  s80C: number;
+  s80CCD1B: number;
+  s80D: number;
+  s80G: number;
+  /** 80CCD(2) employer's NPS — filled in by the caller (allowed in both regimes). */
+  s80CCD2: number;
+  /** 80TTA/80TTB interest deduction (whichever applies). */
+  interest: number;
+  /** Miscellaneous Chapter VI-A claims not modelled per-section (uncapped). */
+  other: number;
+  total: number;
+}
+
+/**
+ * Chapter VI-A deductions (old regime only), itemised per section. Each modelled
+ * component is capped at its statutory limit, with every cap/rate read from `caps`
+ * (nothing is hardcoded here):
  *  - 80C and 80CCD(1B): fixed rupee ceilings.
  *  - 80D: age-banded ceiling (senior uplift from `caps.s80D.seniorMinAge`).
  *  - 80G: capped at `caps.s80G.qualifyingLimitRate` of `grossTotalIncome`.
  *  - 80TTA/80TTB: age- and residency-dependent — see `interestDeduction`.
  * `deductions.other` (miscellaneous Chapter VI-A claims not modelled per-section)
- * is passed through uncapped.
+ * is passed through uncapped. `s80CCD2` is left at 0 (see `ChapterVIABreakdown`).
  */
-export function totalChapterVIA(
+export function chapterVIABreakdown(
   deductions: Deductions,
   otherSources: OtherSourcesIncome,
   grossTotalIncome: number,
@@ -84,7 +109,7 @@ export function totalChapterVIA(
   interestCfg: InterestDeductionConfig,
   age: number | null,
   isResident: boolean,
-): number {
+): ChapterVIABreakdown {
   const s80C = Math.min(deductions.s80C, caps.s80C);
   const s80CCD1B = Math.min(deductions.s80CCD1B, caps.s80CCD1B);
   const s80D = medicalInsuranceDeduction(deductions.s80D, caps.s80D, age);
@@ -96,5 +121,39 @@ export function totalChapterVIA(
     age,
     isResident,
   );
-  return s80C + s80CCD1B + s80D + s80G + interest + deductions.other;
+  const other = deductions.other;
+  return {
+    s80C,
+    s80CCD1B,
+    s80D,
+    s80G,
+    s80CCD2: 0,
+    interest,
+    other,
+    total: s80C + s80CCD1B + s80D + s80G + interest + other,
+  };
+}
+
+/**
+ * Total Chapter VI-A deductions (old regime only, excluding the separately-handled
+ * employer 80CCD(2)). Thin sum over {@link chapterVIABreakdown}.
+ */
+export function totalChapterVIA(
+  deductions: Deductions,
+  otherSources: OtherSourcesIncome,
+  grossTotalIncome: number,
+  caps: ChapterVIACapsConfig,
+  interestCfg: InterestDeductionConfig,
+  age: number | null,
+  isResident: boolean,
+): number {
+  return chapterVIABreakdown(
+    deductions,
+    otherSources,
+    grossTotalIncome,
+    caps,
+    interestCfg,
+    age,
+    isResident,
+  ).total;
 }

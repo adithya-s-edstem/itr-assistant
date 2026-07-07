@@ -196,6 +196,49 @@ describe("mapItr1 — Chapter VI-A deduction breakup", () => {
     expect(d.TotalChapVIADeductions).toBe(comp.income.chapterVIA);
     expect(d.TotalChapVIADeductions).toBe(84000);
   });
+
+  it("itemises over-cap 80D/80G at the engine caps without inflating the interest line (issue #36)", () => {
+    // Regression for #36: the allowed per-section 80D/80G lines must come from the
+    // engine's capped breakdown, not the raw claims — otherwise the capped
+    // difference silently lands on (or is absorbed by) the 80TTA/80TTB interest
+    // line and the parts stop summing to the engine total.
+    //
+    // Non-senior resident. Salary income = 10,00,000 - 50,000 std - 2,400 PT =
+    // 9,47,600; other sources = 15,000 savings + 20,000 FD = 35,000; so gross total
+    // income (the 80G base) = 9,82,600.
+    //   80C     2,00,000 -> capped 1,50,000
+    //   80CCD1B   60,000 -> capped   50,000
+    //   80D       40,000 -> non-senior cap 25,000
+    //   80G     2,00,000 -> min(2,00,000, 10% x 9,82,600 = 98,260) = 98,260
+    //   80TTA     10,000 -> min(10,000 claim, 10,000 cap, 15,000 savings) = 10,000
+    //   other      3,000 -> passed through
+    // Allowed total = 1,50,000 + 50,000 + 25,000 + 98,260 + 10,000 + 3,000 = 3,36,260.
+    const r = oldRegimeReturn();
+    r.deductions.s80D = 40000; // over the 25,000 non-senior cap
+    r.deductions.s80G = 200000; // over the 10%-of-GTI qualifying limit
+    const comp = computeReturn(r).old;
+    expect(comp.income.chapterVIA).toBe(336260);
+
+    const d = (mapItr1(r, comp) as any).ITR.ITR1.ITR1_IncomeDeductions.DeductUndChapVIA;
+    expect(d.Section80C).toBe(150000);
+    expect(d.Section80CCD1B).toBe(50000);
+    expect(d.Section80D).toBe(25000); // engine cap, not the 40,000 raw claim
+    expect(d.Section80G).toBe(98260); // 10% of GTI, not the 2,00,000 raw claim
+    expect(d.Section80TTA).toBe(10000); // NOT inflated/absorbing the capped difference
+    expect(d.Section80TTB).toBe(0);
+    expect(d.AnyOtherDedn).toBe(3000);
+    const sum =
+      d.Section80C +
+      d.Section80CCD1B +
+      d.Section80CCDEmployer +
+      d.Section80D +
+      d.Section80G +
+      d.Section80TTA +
+      d.Section80TTB +
+      d.AnyOtherDedn;
+    expect(sum).toBe(d.TotalChapVIADeductions);
+    expect(d.TotalChapVIADeductions).toBe(comp.income.chapterVIA);
+  });
 });
 
 describe("mapItr1 — tax computation and taxes paid", () => {

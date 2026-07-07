@@ -4,7 +4,7 @@ import type { TaxReturn } from "../model/return";
 import { ageForFinancialYear, slabsForAge } from "./age";
 import { computeCapitalGains, type CapitalGainsResult } from "./capitalGains";
 import { computeCess } from "./cess";
-import { totalChapterVIA } from "./deductions";
+import { chapterVIABreakdown, type ChapterVIABreakdown } from "./deductions";
 import {
   businessIncome,
   otherSourcesIncome,
@@ -50,6 +50,12 @@ export interface RegimeComputation {
     /** Slab-rate income after Chapter VI-A deductions. */
     taxableNormal: number;
     chapterVIA: number;
+    /**
+     * Engine-allowed Chapter VI-A deductions itemised per section. Its `total`
+     * equals `chapterVIA`; the ITR mappers consume it directly for the allowed
+     * (DeductUndChapVIA) breakup instead of re-deriving any caps.
+     */
+    chapterVIABreakdown: ChapterVIABreakdown;
     capitalGainsTaxable: number;
     /** Total income = taxable normal + taxable capital gains. */
     totalIncome: number;
@@ -99,12 +105,16 @@ function computeRegime(
   // exemption and the 80TTA/80TTB choice.
   const age = ageForFinancialYear(ret.personal.dateOfBirth, config.financialYear);
 
-  const oldChapterVIA =
+  // Old-regime Chapter VI-A block, itemised per section (all zero in the new
+  // regime, which disallows it). Exposed on the computation so the ITR mappers can
+  // consume the engine-allowed per-section amounts directly rather than re-deriving
+  // caps or backing the interest line out of the total.
+  const oldBreakdown: ChapterVIABreakdown =
     regime === "old" &&
     regimeCfg.allowsChapterVIA &&
     regimeCfg.interestDeduction &&
     regimeCfg.chapterVIACaps
-      ? totalChapterVIA(
+      ? chapterVIABreakdown(
           ret.deductions,
           ret.otherSources,
           // Gross total income (before Chapter VI-A) is the base for the 80G
@@ -116,17 +126,22 @@ function computeRegime(
           age,
           isResident,
         )
-      : 0;
+      : { s80C: 0, s80CCD1B: 0, s80D: 0, s80G: 0, s80CCD2: 0, interest: 0, other: 0, total: 0 };
   // 80CCD(2) (employer's NPS) is a Chapter VI-A deduction allowed under BOTH
-  // regimes, so it is added on top of the old-regime-only block above (which is
-  // zero for the new regime). Folding it into `chapterVIA` keeps it in the
-  // reported total-deductions figure (and the ITR-1 Chapter VI-A total).
+  // regimes, so it is folded into the breakdown on top of the old-regime-only block
+  // above (which is zero for the new regime). Folding it into `chapterVIA` keeps it
+  // in the reported total-deductions figure (and the ITR Chapter VI-A total).
   const s80CCD2 = employerNpsDeduction(
     ret.salary.basicSalary,
     ret.deductions.s80CCD2,
     regimeCfg.s80CCD2Rate,
   );
-  const chapterVIA = oldChapterVIA + s80CCD2;
+  const viaBreakdown: ChapterVIABreakdown = {
+    ...oldBreakdown,
+    s80CCD2,
+    total: oldBreakdown.total + s80CCD2,
+  };
+  const chapterVIA = viaBreakdown.total;
   // §288A: round the slab-rate taxable income to the nearest ₹10 before tax is
   // charged on it. Odd-rupee figures reach this line routinely (e.g. the 30%
   // house-property standard deduction, or interest income), and the official
@@ -183,6 +198,7 @@ function computeRegime(
       otherSources: other,
       taxableNormal,
       chapterVIA,
+      chapterVIABreakdown: viaBreakdown,
       capitalGainsTaxable: cg.taxableGains,
       totalIncome,
     },
