@@ -100,10 +100,18 @@ function computeRegime(
   const age = ageForFinancialYear(ret.personal.dateOfBirth, config.financialYear);
 
   const oldChapterVIA =
-    regime === "old" && regimeCfg.allowsChapterVIA && regimeCfg.interestDeduction
+    regime === "old" &&
+    regimeCfg.allowsChapterVIA &&
+    regimeCfg.interestDeduction &&
+    regimeCfg.chapterVIACaps
       ? totalChapterVIA(
           ret.deductions,
           ret.otherSources,
+          // Gross total income (before Chapter VI-A) is the base for the 80G
+          // qualifying limit. It excludes special-rate capital gains, matching
+          // the statutory "adjusted gross total income" exclusion.
+          normalGross,
+          regimeCfg.chapterVIACaps,
           regimeCfg.interestDeduction,
           age,
           isResident,

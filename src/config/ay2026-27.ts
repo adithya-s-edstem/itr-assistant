@@ -88,7 +88,14 @@ export const AY_2026_27: TaxConfig = {
       s80TTB: { cap: 50000, minAge: 60 },
     },
     // 80C: ₹1,50,000; 80CCD(1B) additional NPS: ₹50,000.
-    chapterVIACaps: { s80C: 150000, s80CCD1B: 50000 },
+    // 80D: ₹25,000 (self/family below 60), ₹50,000 from age 60 (senior).
+    // 80G: deduction restricted to 10% of gross total income (§80G(4) limit).
+    chapterVIACaps: {
+      s80C: 150000,
+      s80CCD1B: 50000,
+      s80D: { self: 25000, senior: 50000, seniorMinAge: 60 },
+      s80G: { qualifyingLimitRate: 0.1 },
+    },
   },
 
   capitalGains: {

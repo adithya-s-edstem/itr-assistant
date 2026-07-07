@@ -50,6 +50,44 @@ export interface InterestDeductionConfig {
   s80TTB: { cap: number; minAge: number };
 }
 
+/**
+ * Per-section statutory caps for the Chapter VI-A deductions that carry a fixed
+ * ceiling. Present only where Chapter VI-A applies (old regime). The engine reads
+ * these to cap each component before summing; the ITR JSON mapper reads `s80C` /
+ * `s80CCD1B` to itemise the allowed deduction total into the per-section breakup
+ * the portal expects — caps stay in config, never inlined.
+ */
+export interface ChapterVIACapsConfig {
+  /** 80C aggregate cap. */
+  s80C: number;
+  /** 80CCD(1B) additional self-NPS cap. */
+  s80CCD1B: number;
+  /**
+   * 80D health-insurance cap. The statutory limit rises with age: the higher
+   * `senior` limit applies from age `seniorMinAge`, otherwise `self` applies.
+   *
+   * Simplification: the model carries a single 80D figure with no self-vs-parents
+   * split, so we cap by the *taxpayer's own* age band only. The separate parents'
+   * bucket (and its own senior uplift) and the ₹5,000 preventive-health-checkup
+   * sub-limit are not modelled. Unlike 80TTB, the senior 80D limit is not
+   * residency-gated, so age alone selects the band.
+   */
+  s80D: { self: number; senior: number; seniorMinAge: number };
+  /**
+   * 80G donations cap. The deductible amount is limited to `qualifyingLimitRate`
+   * of the taxpayer's gross total income (the §80G(4) aggregate qualifying limit).
+   *
+   * Simplification: the model carries a single 80G amount with no donee category,
+   * so the 50%-vs-100% deduction-rate split and the "donations without a
+   * qualifying limit" donee class (e.g. PM National Relief Fund, 100% and
+   * uncapped) are not modelled. We apply only the aggregate qualifying-limit
+   * ceiling, using gross total income (before Chapter VI-A) as a proxy for the
+   * statutory "adjusted gross total income". This prevents unbounded over-claims
+   * without wrongly halving legitimate 100%-category donations.
+   */
+  s80G: { qualifyingLimitRate: number };
+}
+
 /** Section 87A rebate parameters. */
 export interface RebateConfig {
   /** Max total income (after deductions) eligible for rebate. */
@@ -106,13 +144,11 @@ export interface RegimeConfig {
    */
   interestDeduction?: InterestDeductionConfig;
   /**
-   * Per-section statutory caps for the Chapter VI-A deductions that carry a fixed
-   * ceiling (80C, 80CCD(1B)). Present only where Chapter VI-A applies (old regime).
-   * The ITR JSON mapper reads these to itemise the engine's allowed deduction total
-   * into the per-section `DeductUndChapVIA` breakup the portal expects — rates/caps
-   * stay in config, never inlined in the mapper.
+   * Per-section statutory caps for the fixed-ceiling Chapter VI-A deductions
+   * (80C, 80CCD(1B), 80D, 80G). Present only where Chapter VI-A applies (old
+   * regime). See `ChapterVIACapsConfig`.
    */
-  chapterVIACaps?: { s80C: number; s80CCD1B: number };
+  chapterVIACaps?: ChapterVIACapsConfig;
 }
 
 /** Top-level config for an assessment year. */
