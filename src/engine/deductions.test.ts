@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { totalChapterVIA } from "./deductions";
+import { chapterVIABreakdown, totalChapterVIA } from "./deductions";
 import type { Deductions, OtherSourcesIncome } from "../model/return";
 import type {
   ChapterVIACapsConfig,
@@ -203,5 +203,41 @@ describe("totalChapterVIA — 80G donation qualifying limit (issue #4)", () => {
     expect(totalChapterVIA(deductions, NO_OTHER, 0, CAPS, INTEREST_CFG, 45, true)).toBe(
       0,
     );
+  });
+});
+
+describe("chapterVIABreakdown — engine-allowed per-section itemisation (issue #36)", () => {
+  it("exposes each section at its capped amount, summing to total (80CCD2 left to caller)", () => {
+    // Non-senior, GTI ₹5,00,000 (80G base). Over-cap claims on every fixed-ceiling
+    // section plus savings interest for 80TTA:
+    //   80C     2,00,000 -> 1,50,000    80CCD1B 60,000 -> 50,000
+    //   80D       40,000 ->   25,000    80G   1,00,000 -> 10% x 5,00,000 = 50,000
+    //   80TTA     10,000 -> min(10,000, 10,000, 8,000 savings) = 8,000
+    //   other      3,000 -> 3,000
+    // total = 1,50,000+50,000+25,000+50,000+8,000+3,000 = 2,86,000. s80CCD2 stays 0.
+    const deductions: Deductions = {
+      ...NO_DEDUCTIONS,
+      s80C: 200000,
+      s80CCD1B: 60000,
+      s80D: 40000,
+      s80G: 100000,
+      s80TTA: 10000,
+      other: 3000,
+    };
+    const other: OtherSourcesIncome = { ...NO_OTHER, savingsInterest: 8000 };
+    const bd = chapterVIABreakdown(deductions, other, 500000, CAPS, INTEREST_CFG, 45, true);
+    expect(bd).toEqual({
+      s80C: 150000,
+      s80CCD1B: 50000,
+      s80D: 25000,
+      s80G: 50000,
+      s80CCD2: 0,
+      interest: 8000,
+      other: 3000,
+      total: 286000,
+    });
+    const summed =
+      bd.s80C + bd.s80CCD1B + bd.s80D + bd.s80G + bd.s80CCD2 + bd.interest + bd.other;
+    expect(summed).toBe(bd.total);
   });
 });

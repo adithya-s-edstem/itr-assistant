@@ -68,6 +68,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ITR-1 mapper no longer misattributes the employer-NPS 80CCD(2) deduction to the
   80TTA/80TTB interest line; it is now itemised as `Section80CCDEmployer` under
   both regimes. (#7)
+- The engine now exposes the allowed per-section Chapter VI-A breakdown
+  (`comp.income.chapterVIABreakdown`: 80C / 80CCD(1B) / 80D / 80G / 80CCD(2) /
+  interest / other / total) via the new `chapterVIABreakdown` helper. The ITR-1
+  and ITR-2 mappers consume it directly for the `DeductUndChapVIA` (allowed) lines
+  instead of re-deriving caps and backing the 80TTA/80TTB interest out of the
+  total. This removes the mapper-vs-engine drift where an over-cap 80D/80G (or
+  80CCD(2)) claim made the per-section values disagree with the capped
+  `TotalChapVIADeductions` and silently inflated the interest line. (#36)
 
 ## [0.1.0] - 2026-07-07
 

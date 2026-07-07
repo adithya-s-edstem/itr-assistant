@@ -142,18 +142,24 @@ export function taxesPaidSummary(ret: TaxReturn, comp: RegimeComputation) {
  * The Chapter VI-A deduction breakup (Schedule VIA), identical across ITR-1 and
  * ITR-2.
  *  - `UsrDeductUndChapVIA` mirrors what the taxpayer claimed (uncapped input).
- *  - `DeductUndChapVIA` is the engine-allowed amount, itemised per section so it
- *    sums exactly to the allowed total (`comp.income.chapterVIA`). The interest
- *    component (80TTA/80TTB) is backed out of the allowed total so we never
- *    re-implement the engine's 80TTA-vs-80TTB logic.
+ *  - `DeductUndChapVIA` is the engine-allowed amount. Every per-section figure is
+ *    taken straight from `comp.income.chapterVIABreakdown` — the engine already
+ *    caps each section (80C/80CCD1B/80D/80G, the age/residency-dependent 80TTA/
+ *    80TTB interest, and the both-regime 80CCD(2)), so the mapper re-derives no
+ *    caps and backs nothing out of the total. The parts therefore sum exactly to
+ *    the engine's `chapterVIA` total.
  * All ordinary fields are zero in the new regime, which disallows Chapter VI-A;
  * only 80CCD(2) (employer's NPS) survives, since it is allowed under both regimes.
  */
 export function mapChapterVIA(ret: TaxReturn, comp: RegimeComputation) {
   const cfg = getConfig(ret.assessmentYear)[comp.regime];
   const d = ret.deductions;
+  const allowed = comp.income.chapterVIABreakdown;
 
-  // Resident senior citizens deduct interest under 80TTB; everyone else 80TTA.
+  // Resident senior citizens deduct interest under 80TTB; everyone else 80TTA. This
+  // only routes the engine's allowed interest amount onto the correct line (and
+  // selects which of the raw 80TTA/80TTB claims to echo); the amount itself is the
+  // engine's, so it stays consistent with the 80TTA-vs-80TTB choice made there.
   const isResident = ret.personal.residentialStatus !== "NRI";
   const age = ageForFinancialYear(
     ret.personal.dateOfBirth,
@@ -161,34 +167,6 @@ export function mapChapterVIA(ret: TaxReturn, comp: RegimeComputation) {
   );
   const seniorAge = cfg.interestDeduction?.s80TTB.minAge ?? Infinity;
   const isSenior = isResident && age !== null && age >= seniorAge;
-
-  // 80CCD(2) (employer's NPS) is allowed under BOTH regimes, so — unlike the rest
-  // of Chapter VI-A — it must be itemised even in the new regime. Mirror the
-  // engine's cap (rate x basic+DA, floored, limited to the amount contributed)
-  // rather than re-deriving it, so this line reconciles with the engine total.
-  const npsCap = Math.floor(Math.max(0, ret.salary.basicSalary) * cfg.s80CCD2Rate);
-  const allowed80CCD2 = Math.min(Math.max(0, d.s80CCD2), npsCap);
-
-  // Everything else in Chapter VI-A is old-regime only. Back it out of the engine
-  // total *after* removing the both-regime 80CCD(2) piece — in the new regime this
-  // is zero, leaving only 80CCD(2) itemised.
-  const oldVIA = cfg.allowsChapterVIA
-    ? Math.max(0, comp.income.chapterVIA - allowed80CCD2)
-    : 0;
-
-  const caps = cfg.chapterVIACaps;
-  const allowed80C = oldVIA > 0 ? (caps ? Math.min(d.s80C, caps.s80C) : d.s80C) : 0;
-  const allowed80CCD1B =
-    oldVIA > 0 ? (caps ? Math.min(d.s80CCD1B, caps.s80CCD1B) : d.s80CCD1B) : 0;
-  const allowed80D = oldVIA > 0 ? d.s80D : 0;
-  const allowed80G = oldVIA > 0 ? d.s80G : 0;
-  const allowedOther = oldVIA > 0 ? d.other : 0;
-  // The allowed interest deduction (80TTA/80TTB) is whatever of the old-regime block
-  // is not otherwise accounted for by the other (engine-uncapped) components.
-  const allowedInterest = Math.max(
-    0,
-    oldVIA - allowed80C - allowed80CCD1B - allowed80D - allowed80G - allowedOther,
-  );
 
   // Raw claimed amounts. Ordinary Chapter VI-A claims are only meaningful in the
   // old regime (zeroed in the new regime, as before); 80CCD(2) shows in both.
@@ -205,15 +183,15 @@ export function mapChapterVIA(ret: TaxReturn, comp: RegimeComputation) {
 
   return {
     DeductUndChapVIA: {
-      Section80C: allowed80C,
-      Section80CCD1B: allowed80CCD1B,
-      Section80CCDEmployer: allowed80CCD2,
-      Section80D: allowed80D,
-      Section80G: allowed80G,
-      Section80TTA: isSenior ? 0 : allowedInterest,
-      Section80TTB: isSenior ? allowedInterest : 0,
-      AnyOtherDedn: allowedOther,
-      TotalChapVIADeductions: comp.income.chapterVIA,
+      Section80C: allowed.s80C,
+      Section80CCD1B: allowed.s80CCD1B,
+      Section80CCDEmployer: allowed.s80CCD2,
+      Section80D: allowed.s80D,
+      Section80G: allowed.s80G,
+      Section80TTA: isSenior ? 0 : allowed.interest,
+      Section80TTB: isSenior ? allowed.interest : 0,
+      AnyOtherDedn: allowed.other,
+      TotalChapVIADeductions: allowed.total,
     },
     UsrDeductUndChapVIA: {
       Section80C: usr80C,
