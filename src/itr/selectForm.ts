@@ -1,6 +1,5 @@
 import type { TaxReturn } from "../model/return";
-import { computeCapitalGains } from "../engine/capitalGains";
-import { getConfig } from "../config";
+import { computeReturn } from "../engine/computeReturn";
 
 export type ItrForm = "ITR-1" | "ITR-2" | "ITR-3";
 
@@ -23,7 +22,6 @@ const ITR1_LTCG112A_CAP = 125000; // small 112A LTCG allowed in ITR-1 (AY 2026-2
  */
 export function selectForm(ret: TaxReturn): FormSelection {
   const reasons: string[] = [];
-  const config = getConfig(ret.assessmentYear);
 
   const hasBusiness =
     ret.business.netProfit > 0 || (ret.business.isPresumptive && ret.business.presumptiveIncome > 0);
@@ -32,7 +30,14 @@ export function selectForm(ret: TaxReturn): FormSelection {
     return { form: "ITR-3", reasons };
   }
 
-  const cg = computeCapitalGains(ret.capitalGains, config.capitalGains);
+  // Drive both the capital-gains allowance and the Rs 50L threshold off the engine's
+  // computed figures rather than a hand-rolled sum: the ITR-1 cap is on *total income*
+  // across every head (salary, house property, capital gains, other sources) net of
+  // Chapter VI-A deductions, not just gross salary + other sources.
+  const comp = computeReturn(ret);
+  const rec = comp[comp.recommended];
+  const cg = rec.capitalGains;
+
   const only112A = ret.capitalGains.every((e) => e.section === "112A");
   const smallCapitalGains =
     ret.capitalGains.length === 0 ||
@@ -47,13 +52,8 @@ export function selectForm(ret: TaxReturn): FormSelection {
     ret.houseProperties.some((hp) => hp.type === "LOP");
   if (ret.houseProperties.length > 1) reasons.push("More than one house property");
 
-  const totalNormalIsh =
-    ret.salary.grossSalary +
-    ret.otherSources.savingsInterest +
-    ret.otherSources.fixedDepositInterest +
-    ret.otherSources.dividends +
-    ret.otherSources.other;
-  if (totalNormalIsh > ITR1_INCOME_CAP) reasons.push("Total income exceeds Rs 50 lakh");
+  const totalIncome = rec.income.totalIncome;
+  if (totalIncome > ITR1_INCOME_CAP) reasons.push("Total income exceeds Rs 50 lakh");
 
   const nonResident = ret.personal.residentialStatus !== "RES";
   if (nonResident) reasons.push("Not ordinarily resident / non-resident");
@@ -61,7 +61,7 @@ export function selectForm(ret: TaxReturn): FormSelection {
   const needsItr2 =
     !smallCapitalGains ||
     letOutOrMultiple ||
-    totalNormalIsh > ITR1_INCOME_CAP ||
+    totalIncome > ITR1_INCOME_CAP ||
     nonResident;
 
   if (needsItr2) {
