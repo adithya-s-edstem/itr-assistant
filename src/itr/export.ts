@@ -25,15 +25,22 @@ export function buildItrExport(ret: TaxReturn, schema?: object): ExportResult {
     );
   }
 
-  const comp = computeReturn(ret);
-  const selection = selectForm(ret);
+  // Export the normalized (trimmed) PAN/DOB that were validated, so a padded
+  // value that cleared the gate can't reach the JSON with surrounding whitespace.
+  const normalizedRet: TaxReturn = {
+    ...ret,
+    personal: { ...ret.personal, ...personal.normalized },
+  };
+
+  const comp = computeReturn(normalizedRet);
+  const selection = selectForm(normalizedRet);
   const regime = comp.recommended;
   const regimeComp = comp[regime];
 
   let payload: unknown;
   switch (selection.form) {
     case "ITR-1":
-      payload = mapItr1(ret, regimeComp);
+      payload = mapItr1(normalizedRet, regimeComp);
       break;
     case "ITR-2":
     case "ITR-3":

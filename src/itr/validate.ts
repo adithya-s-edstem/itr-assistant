@@ -9,18 +9,29 @@ export interface ValidationResult {
 /** PAN format: 5 letters, 4 digits, then 1 letter (e.g. ABCDE1234F). */
 export const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
+export interface PersonalValidationResult extends ValidationResult {
+  /**
+   * The trimmed PAN and DOB the caller should export. Validation trims before
+   * checking, so the export must use these normalized values — not the raw
+   * input — otherwise a padded value that passed the gate would still reach the
+   * JSON with surrounding whitespace.
+   */
+  normalized: { pan: string; dateOfBirth: string };
+}
+
 /**
  * Validate the assessee's PAN and date of birth before the return is exported.
  *
  * The portal rejects a file whose PAN is malformed or whose DOB is not a real
  * calendar date, and until now those values flowed straight into the JSON. This
  * catches them up front and surfaces a clear message instead of emitting a file
- * that will bounce.
+ * that will bounce. It also returns the normalized (trimmed) values so the
+ * caller exports exactly what was validated.
  */
 export function validatePersonalInfo(personal: {
   pan: string;
   dateOfBirth: string;
-}): ValidationResult {
+}): PersonalValidationResult {
   const errors: string[] = [];
 
   const pan = (personal.pan ?? "").trim();
@@ -41,7 +52,7 @@ export function validatePersonalInfo(personal: {
     errors.push(`Date of birth "${dob}" is in the future`);
   }
 
-  return { valid: errors.length === 0, errors };
+  return { valid: errors.length === 0, errors, normalized: { pan, dateOfBirth: dob } };
 }
 
 /** True when `s` is a real calendar date in strict yyyy-mm-dd form. */

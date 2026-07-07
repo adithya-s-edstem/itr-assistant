@@ -91,6 +91,16 @@ describe("buildItrExport gates on personal-info validity", () => {
     expect(pan).toBe("ABCDE1234F");
   });
 
+  it("exports the trimmed PAN/DOB, not the padded input", () => {
+    const r = itr1Return();
+    r.personal.pan = "  ABCDE1234F  ";
+    r.personal.dateOfBirth = "  1990-01-01  ";
+    const res = buildItrExport(r);
+    const info = (res.payload as any).ITR.ITR1.PersonalInfo;
+    expect(info.PAN).toBe("ABCDE1234F");
+    expect(info.DOB).toBe("1990-01-01");
+  });
+
   it("throws (no JSON emitted) for a malformed PAN", () => {
     const r = itr1Return();
     r.personal.pan = "INVALID";
