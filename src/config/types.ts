@@ -126,6 +126,14 @@ export interface RegimeConfig {
   surchargeBands: SurchargeBand[];
   /** Max surcharge rate cap (new regime caps at 25%). null = no special cap. */
   surchargeCap: number | null;
+  /**
+   * Separate statutory cap on the surcharge attributable to STCG u/s 111A and
+   * LTCG u/s 112A (listed equity), as a fraction (0.15 = 15%). Applies under BOTH
+   * regimes regardless of `surchargeCap`. The surcharge on all other tax (normal
+   * slab tax + LTCG u/s 112 on other assets) is unaffected by this cap. See
+   * `computeSurcharge`.
+   */
+  cgSurchargeCap: number;
   /** Whether Chapter VI-A deductions (80C etc.) are allowed in this regime. */
   allowsChapterVIA: boolean;
   /**

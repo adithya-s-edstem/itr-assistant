@@ -32,6 +32,8 @@ export const AY_2025_26: TaxConfig = {
       { incomeAbove: 20000000, rate: 0.25 },
     ],
     surchargeCap: 0.25,
+    // Surcharge on STCG 111A / LTCG 112A is separately capped at 15%.
+    cgSurchargeCap: 0.15,
     allowsChapterVIA: false,
     // 80CCD(2): employer NPS deductible up to 14% of salary (basic + DA) under
     // the new regime, for all employees (Finance Act 2024).
@@ -75,6 +77,8 @@ export const AY_2025_26: TaxConfig = {
       { incomeAbove: 50000000, rate: 0.37 },
     ],
     surchargeCap: null,
+    // Surcharge on STCG 111A / LTCG 112A is separately capped at 15%.
+    cgSurchargeCap: 0.15,
     allowsChapterVIA: true,
     // 80CCD(2): employer NPS deductible up to 10% of salary (basic + DA) under
     // the old regime for non-government employees.
