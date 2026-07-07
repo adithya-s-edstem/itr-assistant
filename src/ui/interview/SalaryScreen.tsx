@@ -5,22 +5,36 @@ import { formatINR } from "../format";
 import { hraExemption, type HraInputs } from "../helpers/hra";
 import { totalExemptAllowances } from "../helpers/exemptAllowances";
 
+const EMPTY_HRA: HraInputs = { hraReceived: 0, rentPaid: 0, basicSalary: 0, metro: true };
+
 export function SalaryScreen() {
   const salary = useReturnStore((s) => s.ret.salary);
   const d = useReturnStore((s) => s.ret.deductions);
   const update = useReturnStore((s) => s.update);
+  const saved = useReturnStore((s) => s.flow.salaryExempt);
+  const setFlow = useReturnStore((s) => s.setFlow);
 
   // The HRA helper's raw inputs are a calculation aid; only the resulting
-  // tax-free amount is saved. It is combined with any other exempt allowances
-  // (e.g. LTA, entered manually) into the single salary.exemptAllowances figure.
-  const [useHra, setUseHra] = useState<boolean | undefined>(salary.exemptAllowances > 0 ? true : undefined);
-  const [hra, setHra] = useState<HraInputs>({ hraReceived: 0, rentPaid: 0, basicSalary: 0, metro: true });
-  const [otherExempt, setOtherExempt] = useState(0);
+  // tax-free amount is saved to salary.exemptAllowances. The raw inputs are
+  // persisted in UI-only FlowState (flow.salaryExempt) so revisiting this screen
+  // rehydrates the calculators from the real inputs — without that, they would
+  // reset to zero and the next edit would silently wipe the stored exemption.
+  // When nothing is persisted yet, infer "claiming HRA" from a pre-existing
+  // exemption; once salaryExempt is saved, honour its stored useHra verbatim
+  // (including undefined = "not answered", so an LTA-only user doesn't get the
+  // HRA panel wrongly expanded on revisit).
+  const [useHra, setUseHra] = useState<boolean | undefined>(
+    saved ? saved.useHra : salary.exemptAllowances > 0 ? true : undefined,
+  );
+  const [hra, setHra] = useState<HraInputs>(saved?.hra ?? EMPTY_HRA);
+  const [otherExempt, setOtherExempt] = useState(saved?.otherExempt ?? 0);
 
   const hraExempt = useHra ? hraExemption(hra) : 0;
 
-  // Recompute salary.exemptAllowances from the current HRA inputs + manual LTA.
+  // Recompute salary.exemptAllowances from the current HRA inputs + manual LTA,
+  // and persist the raw inputs so a later revisit rehydrates them.
   function writeExempt(nextHra: HraInputs, nextUseHra: boolean | undefined, nextOther: number) {
+    setFlow({ salaryExempt: { useHra: nextUseHra, hra: nextHra, otherExempt: nextOther } });
     update({ salary: { exemptAllowances: totalExemptAllowances(nextUseHra ? nextHra : null, nextOther) } });
   }
 

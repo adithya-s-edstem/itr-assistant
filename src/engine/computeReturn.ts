@@ -197,6 +197,7 @@ function computeRegime(
   const taxAfterRebate = normalTaxAfterRebate + specialTax;
   const surcharge = computeSurcharge(
     normalTaxAfterRebate,
+    taxableNormal,
     cg.breakdown,
     totalIncome,
     regimeCfg,

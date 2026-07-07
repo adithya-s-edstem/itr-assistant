@@ -15,7 +15,13 @@ export function salaryIncome(
   regimeCfg: RegimeConfig,
   regime: Regime,
 ): number {
-  const afterExempt = Math.max(0, salary.grossSalary - salary.exemptAllowances);
+  // HRA (§10(13A)) and LTA (§10(5)) exemptions — the allowances captured by
+  // salary.exemptAllowances (see the salary interview) — are allowed only in the
+  // old regime; under §115BAC (new regime) they are withdrawn and the allowances
+  // are fully taxable. Subtract them only for the old regime, mirroring the
+  // professional-tax treatment below.
+  const exemptAllowances = regime === "old" ? salary.exemptAllowances : 0;
+  const afterExempt = Math.max(0, salary.grossSalary - exemptAllowances);
   const stdDeduction = Math.min(regimeCfg.standardDeduction, afterExempt);
   // Professional tax (Section 16(iii)) is allowed only in the old regime.
   const profTax = regime === "old" ? salary.professionalTax : 0;

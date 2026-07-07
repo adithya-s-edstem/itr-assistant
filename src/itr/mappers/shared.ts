@@ -89,7 +89,12 @@ export function verification(ret: TaxReturn) {
 export function salaryBreakup(ret: TaxReturn, comp: RegimeComputation) {
   const cfg = getConfig(ret.assessmentYear)[comp.regime];
   const grossSalary = ret.salary.grossSalary;
-  const exemptAllowances = ret.salary.exemptAllowances;
+  // HRA (§10(13A)) / LTA (§10(5)) exemptions are withdrawn under the new regime
+  // (§115BAC), so they are subtracted only in the old regime — matching
+  // `salaryIncome` in the engine (and the professional-tax treatment below).
+  // Reporting them in the new regime would claim a disallowed exemption and make
+  // NetSalary − DeductionUs16 diverge from the engine's `IncomeFromSal`.
+  const exemptAllowances = comp.regime === "old" ? ret.salary.exemptAllowances : 0;
   const netSalary = Math.max(0, grossSalary - exemptAllowances);
   const stdDeduction = Math.min(cfg.standardDeduction, netSalary);
   // Professional tax (Section 16(iii)) is allowed only in the old regime.
