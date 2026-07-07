@@ -32,10 +32,18 @@ describe("salaryIncome", () => {
     expect(salaryIncome(s, OLD_CFG, "old")).toBe(947600);
   });
 
-  it("subtracts exempt allowances before the standard deduction", () => {
-    // Gross 10,00,000 − 2,00,000 exempt = 8,00,000; new std 75,000 → 7,25,000.
+  it("subtracts exempt allowances before the standard deduction (old regime)", () => {
+    // Gross 10,00,000 − 2,00,000 exempt = 8,00,000; old std 50,000 → 7,50,000.
     const s = salary({ grossSalary: 1000000, exemptAllowances: 200000 });
-    expect(salaryIncome(s, NEW_CFG, "new")).toBe(725000);
+    expect(salaryIncome(s, OLD_CFG, "old")).toBe(750000);
+  });
+
+  it("ignores exempt allowances in the new regime (HRA/LTA withdrawn under §115BAC)", () => {
+    // HRA/LTA exemptions are not allowed under the new regime, so the allowances
+    // are fully taxable there. Gross 10,00,000, exempt 2,00,000 ignored; only the
+    // new std deduction 75,000 applies → 10,00,000 − 75,000 = 9,25,000.
+    const s = salary({ grossSalary: 1000000, exemptAllowances: 200000 });
+    expect(salaryIncome(s, NEW_CFG, "new")).toBe(925000);
   });
 
   it("caps the standard deduction at the salary itself (never negative)", () => {
@@ -44,9 +52,11 @@ describe("salaryIncome", () => {
     expect(salaryIncome(s, NEW_CFG, "new")).toBe(0);
   });
 
-  it("floors salary at zero when exempt allowances exceed gross", () => {
+  it("floors salary at zero when exempt allowances exceed gross (old regime)", () => {
+    // Old regime subtracts the exempt allowances: 1,00,000 − 1,50,000 floors the
+    // post-exempt salary to 0, then std deduction caps at 0 → net 0, not negative.
     const s = salary({ grossSalary: 100000, exemptAllowances: 150000 });
-    expect(salaryIncome(s, NEW_CFG, "new")).toBe(0);
+    expect(salaryIncome(s, OLD_CFG, "old")).toBe(0);
   });
 });
 

@@ -19,6 +19,21 @@ export interface FlowState {
   hasBusiness?: boolean;
   hasOtherInterest?: boolean;
   wantsDeductions?: boolean;
+  /**
+   * Raw inputs for the salary screen's exempt-allowance calculators: the HRA
+   * helper inputs and the manually-entered "other exempt" (e.g. LTA) figure.
+   * These are UI-only calculation aids — the engine never sees them; only the
+   * resulting tax-free total is written to `salary.exemptAllowances`. They are
+   * persisted here so returning to the salary screen rehydrates the calculators
+   * from the real inputs instead of resetting them to zero, which would silently
+   * overwrite a stored exemption with a smaller/blank recompute. The `hra` shape
+   * mirrors `HraInputs` (kept inline to avoid a store→ui dependency).
+   */
+  salaryExempt?: {
+    useHra?: boolean;
+    hra?: { hraReceived: number; rentPaid: number; basicSalary: number; metro: boolean };
+    otherExempt?: number;
+  };
 }
 
 interface ReturnStore {

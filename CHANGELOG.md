@@ -19,6 +19,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Three correctness bugs surfaced by post-merge review of #41 and #43 (#45):
+  - **HRA/LTA exemption no longer reduces new-regime salary.** `salaryIncome`
+    subtracted `salary.exemptAllowances` under both regimes, but HRA (§10(13A)) and
+    LTA (§10(5)) are withdrawn under the new regime (§115BAC). It is now subtracted
+    only in the old regime, mirroring professional tax. Previously the new-regime tax
+    was understated for anyone claiming HRA/LTA, which could also flip the
+    recommended regime (`src/engine/incomeHeads.ts`).
+  - **Marginal relief now applies when capital gains push income across a surcharge
+    threshold.** The tax-at-threshold baseline valued slab tax on the full threshold;
+    when the excess over the threshold is capital gains (slab income below the
+    threshold) this invented phantom slab tax and denied relief, creating a cliff
+    where a little more income raised tax by more than the income. The baseline now
+    values slab tax on `min(taxableNormal, threshold)`
+    (`src/engine/surcharge.ts`, `src/engine/computeReturn.ts`).
+  - **Salary screen no longer wipes a stored HRA exemption on revisit.** The HRA
+    helper's raw inputs and the manual "other exempt" figure are now persisted in
+    UI-only `FlowState` (`flow.salaryExempt`) and rehydrated on mount, so returning
+    to the screen recomputes from the real inputs instead of resetting to zero and
+    silently overwriting `salary.exemptAllowances` (also fixes the stale HRA figure
+    shown on revisit) (`src/store/store.ts`, `src/ui/interview/SalaryScreen.tsx`).
+
 ### Changed
 
 - Surfaced the HRA exemption calculator in the salary interview and made the

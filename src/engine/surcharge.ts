@@ -39,11 +39,16 @@ export function surchargeRate(
  * of the normal-income level; its surcharge at the threshold uses the SAME
  * two-pool split, at the band just below the threshold. `normalTaxAfterRebate` is
  * the slab tax after 87A rebate at the actual income; `slabTaxAt` returns the slab
- * tax at any income (used to value the normal tax at the crossed threshold).
- * Returned value is the net surcharge after relief.
+ * tax at any income. The slab tax at the crossed threshold is valued on
+ * `min(taxableNormal, threshold)`, NOT on the full threshold: when capital gains
+ * (not slab income) are what pushes total income across the threshold, the
+ * taxpayer's actual slab income is below the threshold, so charging slab tax on
+ * the whole threshold would invent phantom slab tax and wrongly deny marginal
+ * relief. Returned value is the net surcharge after relief.
  */
 export function computeSurcharge(
   normalTaxAfterRebate: number,
+  taxableNormal: number,
   cgBreakdown: CapitalGainsResult["breakdown"],
   totalIncome: number,
   cfg: RegimeConfig,
@@ -83,9 +88,12 @@ export function computeSurcharge(
   const lowerNormalRate = surchargeRate(threshold, lowerBands, cfg.surchargeCap);
   const lowerCappedRate = surchargeRate(threshold, lowerBands, cfg.cgSurchargeCap);
 
-  // Normal tax at the threshold (threshold income valued as slab income) plus the
-  // LTCG-112 tax, which is present regardless of the normal-income level.
-  const normalPoolAtThreshold = slabTaxAt(threshold) + cgBreakdown.ltcg112;
+  // Normal tax at the threshold, valued on the taxpayer's actual slab income
+  // capped at the threshold (see the doc comment — when CG crosses the threshold,
+  // slab income is below it and slabTaxAt(threshold) would be phantom tax), plus
+  // the LTCG-112 tax, which is present regardless of the normal-income level.
+  const normalPoolAtThreshold =
+    slabTaxAt(Math.min(taxableNormal, threshold)) + cgBreakdown.ltcg112;
   const surchargeAtThreshold =
     normalPoolAtThreshold * lowerNormalRate + cappedCgTax * lowerCappedRate;
   const taxAtThreshold = normalPoolAtThreshold + cappedCgTax;

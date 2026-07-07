@@ -26,7 +26,7 @@ describe("computeSurcharge — no surcharge below the first band", () => {
   it("returns 0 when total income is at or below ₹50L", () => {
     // Income 40,00,000 < 50,00,000 first band → no band crossed → surcharge 0,
     // regardless of the tax amount.
-    expect(computeSurcharge(780000, NO_CG, 4000000, NEW, slabAt)).toBe(0);
+    expect(computeSurcharge(780000, 4000000, NO_CG, 4000000, NEW, slabAt)).toBe(0);
   });
 });
 
@@ -42,7 +42,8 @@ describe("computeSurcharge — plain high income, no capital gains", () => {
     //     relief = 13,80,000 + 1,38,000 − (10,80,000 + 10,00,000) < 0 → no relief.
     const normalTax = slabAt(6000000); // 13,80,000
     expect(normalTax).toBe(1380000);
-    expect(computeSurcharge(normalTax, NO_CG, 6000000, NEW, slabAt)).toBe(138000);
+    // taxableNormal 60L: min(60L, 50L threshold) = 50L → slab tax at 50L, as before.
+    expect(computeSurcharge(normalTax, 6000000, NO_CG, 6000000, NEW, slabAt)).toBe(138000);
   });
 });
 
@@ -62,7 +63,12 @@ describe("computeSurcharge — 111A/112A surcharge capped at 15% over ₹2Cr", (
       ltcg112A: 500000,
       ltcg112: 300000,
     };
-    const surcharge = computeSurcharge(1000000, cg, 25000000, NEW, slabAt);
+    // normalTaxAfterRebate 10,00,000 is supplied directly; taxableNormal (the
+    // slab-rate income) only feeds the marginal-relief baseline, which is
+    // inapplicable here (income 2.5Cr is 50L above the 2Cr threshold → relief
+    // negative). A below-threshold value is passed to reflect that slab income is
+    // well under 2Cr.
+    const surcharge = computeSurcharge(1000000, 4000000, cg, 25000000, NEW, slabAt);
     expect(surcharge).toBe(700000);
     // Without the 15% cap the CG pool would be surcharged at 25% too:
     //   13,00,000·0.25 + 25,00,000·0.25 = 9,50,000. The cap saves 2,50,000.
@@ -93,7 +99,44 @@ describe("computeSurcharge — marginal relief with CG tax at the threshold (#11
     };
     const normalTax = slabAt(5000000); // 10,80,000
     expect(normalTax).toBe(1080000);
-    expect(computeSurcharge(normalTax, cg, 5100000, NEW, slabAt)).toBe(100000);
+    // taxableNormal is exactly 50,00,000 (the threshold), so min(taxableNormal,
+    // threshold) = 50L → slab tax at 50L, matching the derivation above.
+    expect(computeSurcharge(normalTax, 5000000, cg, 5100000, NEW, slabAt)).toBe(100000);
+  });
+});
+
+describe("computeSurcharge — marginal relief when CG (not slab income) crosses the threshold (#45)", () => {
+  it("values slab tax on actual normal income, not the full threshold", () => {
+    // Slab-rate income 1,00,00,000 (slab tax 25,80,000) + a post-23-Jul-2024
+    // STCG-111A gain 1,00,50,000 (tax @20% = 20,10,000). Total income 2,00,50,000
+    // is just 50,000 over the 2Cr band, and the excess is entirely CG — the slab
+    // income (1Cr) is well below 2Cr.
+    //   band 25%; normalRate min(25%,25%)=25%; cappedRate min(25%,15%)=15%.
+    //   normalPool = 25,80,000; cappedPool = 20,10,000.
+    //   gross surcharge = 25,80,000·0.25 + 20,10,000·0.15 = 6,45,000 + 3,01,500 = 9,46,500.
+    //   taxActual (pre-surcharge) = 25,80,000 + 20,10,000 = 45,90,000.
+    // Marginal relief at the 2Cr threshold, excess 50,000:
+    //   slab tax at threshold = slab tax on min(1,00,00,000, 2Cr) = slab tax at 1Cr
+    //     = 25,80,000 (NOT slab tax at 2Cr 55,80,000 — that phantom tax is the bug).
+    //   lower band (income 2Cr, bands below 2Cr): >1Cr → 15% for both pools.
+    //   surcharge at threshold = 25,80,000·0.15 + 20,10,000·0.15 = 3,87,000 + 3,01,500 = 6,88,500.
+    //   tax at threshold = 25,80,000 + 20,10,000 = 45,90,000; total = 52,78,500.
+    //   relief = 45,90,000 + 9,46,500 − (52,78,500 + 50,000) = 55,36,500 − 53,28,500 = 2,08,000.
+    //   net surcharge = 9,46,500 − 2,08,000 = 7,38,500.
+    // The buggy baseline (slab tax at the full 2Cr) made relief negative and
+    // charged the full 9,46,500 — a cliff where 50,000 more income cost ~2.8L of
+    // extra tax and post-tax income fell.
+    const cg: CapitalGainsResult["breakdown"] = {
+      stcg111A: 2010000,
+      ltcg112A: 0,
+      ltcg112: 0,
+    };
+    const normalTax = slabAt(10000000); // 25,80,000
+    expect(normalTax).toBe(2580000);
+    const surcharge = computeSurcharge(normalTax, 10000000, cg, 20050000, NEW, slabAt);
+    expect(surcharge).toBe(738500);
+    // Marginal relief is now granted: net surcharge is below the un-relieved gross.
+    expect(surcharge).toBeLessThan(2580000 * 0.25 + 2010000 * 0.15); // < 9,46,500
   });
 });
 
