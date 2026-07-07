@@ -45,6 +45,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A resident's unused basic-exemption band is now set off against special-rate
+  capital gains (#16). When slab-rate income falls below the basic exemption, the
+  shortfall shelters the special-rate gains before the special rate is applied —
+  provisos to §111A(1)/§112(2)/§112A(4). The band comes from the applicable slab
+  set (so the senior/super-senior uplifts flow through) and is applied to the
+  highest-taxed gains first; it reduces only the capital-gains *tax*, leaving total
+  income (and the surcharge/rebate thresholds) at the full gain. Non-residents get
+  no such adjustment. Previously special-rate gains were always taxed in full,
+  overstating tax for low-normal-income taxpayers with capital gains
+  (`src/engine/capitalGains.ts`, `src/engine/computeReturn.ts`). The corresponding
+  README known-limitation is removed accordingly.
 - Surcharge on capital gains is now correct for high-income taxpayers (#11, #17).
   The surcharge attributable to STCG u/s 111A and LTCG u/s 112A is separately capped
   at 15% under both regimes (new `cgSurchargeCap` in config), while normal slab tax

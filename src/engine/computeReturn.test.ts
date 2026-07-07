@@ -415,3 +415,74 @@ describe("computeReturn — business loss set-off (issue #9)", () => {
     expect(c.new.tax.totalLiability).toBe(113100);
   });
 });
+
+// --- Issue #16: unused basic exemption set off against special-rate CG ---
+//
+// A resident whose slab-rate income is below the basic exemption may set the
+// unused band against special-rate capital gains before the special rate applies
+// (provisos to §111A/§112/§112A). Non-residents get no such adjustment. The band
+// reduces only the CG *tax*; total income (and hence surcharge/rebate thresholds)
+// keeps the full gain.
+describe("computeReturn — basic-exemption set-off against CG (issue #16)", () => {
+  /** Return whose only income is a single post-change capital-gains lot. */
+  function cgReturn(
+    ay: AssessmentYear,
+    section: "111A" | "112A" | "112",
+    gain: number,
+  ): TaxReturn {
+    const r = emptyReturn(ay);
+    r.capitalGains = [{ id: "g1", section, gain, saleDate: "2024-08-01" }];
+    return r;
+  }
+
+  it("shelters CG under the new-regime ₹3L band for a resident (AY 2025-26)", () => {
+    // Only income is 111A post 5,00,000; no normal income, so the whole ₹3,00,000
+    // new-regime basic exemption is unused. (5L − 3L) @20% = 40,000 + 4% cess.
+    // The old regime's ₹2.5L band leaves (5L − 2.5L) @20% = 50,000, so the new
+    // regime is cheaper and recommended.
+    const c = computeReturn(cgReturn("2025-26", "111A", 500000));
+    expect(c.new.tax.capitalGainsTax).toBe(40000);
+    // total income keeps the full gain — the band is not a deduction.
+    expect(c.new.income.capitalGainsTaxable).toBe(500000);
+    expect(c.new.income.totalIncome).toBe(500000);
+    expect(c.new.tax.totalLiability).toBe(41600);
+    expect(c.old.tax.capitalGainsTax).toBe(50000);
+    expect(c.recommended).toBe("new");
+  });
+
+  it("denies the set-off to a non-resident (NRI) — full CG tax", () => {
+    // Same 111A post 5,00,000, but an NRI gets no basic-exemption adjustment:
+    // 5,00,000 @20% = 1,00,000 + 4% cess = 1,04,000.
+    const r = cgReturn("2025-26", "111A", 500000);
+    r.personal.residentialStatus = "NRI";
+    const c = computeReturn(r);
+    expect(c.new.tax.capitalGainsTax).toBe(100000);
+    expect(c.new.tax.totalLiability).toBe(104000);
+  });
+
+  it("sets off only the band unused by normal income (partial)", () => {
+    // Other-sources income 1,00,000 uses ₹1,00,000 of the ₹3,00,000 new-regime
+    // band, leaving ₹2,00,000 for the 111A post 5,00,000 gain:
+    //   CG tax = (5,00,000 − 2,00,000) @20% = 60,000.
+    //   slab tax on 1,00,000 (0-3L nil) = 0; total income 6,00,000 → no surcharge.
+    //   +4% cess = 62,400.
+    const r = cgReturn("2025-26", "111A", 500000);
+    r.otherSources.other = 100000;
+    const c = computeReturn(r);
+    expect(c.new.income.taxableNormal).toBe(100000);
+    expect(c.new.income.totalIncome).toBe(600000);
+    expect(c.new.tax.capitalGainsTax).toBe(60000);
+    expect(c.new.tax.totalLiability).toBe(62400);
+  });
+
+  it("raises the band to ₹5L for a resident super-senior (old regime)", () => {
+    // Super-senior (born 01-Jan-1943 → age 82) with only LTCG-112 post 8,00,000.
+    // The ₹5,00,000 super-senior exemption is unused by normal income, so it
+    // shelters the gain: (8,00,000 − 5,00,000) @12.5% = 37,500 + 4% cess = 39,000.
+    const r = cgReturn("2025-26", "112", 800000);
+    r.personal.dateOfBirth = "1943-01-01";
+    const c = computeReturn(r);
+    expect(c.old.tax.capitalGainsTax).toBe(37500);
+    expect(c.old.tax.totalLiability).toBe(39000);
+  });
+});
