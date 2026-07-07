@@ -154,14 +154,28 @@ function computeRegime(
   // the tax step. (§288B still rounds the *final* liability below.)
   const taxableNormal = roundIncome288A(Math.max(0, normalGross - chapterVIA));
 
-  const cg = computeCapitalGains(ret.capitalGains, config.capitalGains);
-  const totalIncome = taxableNormal + cg.taxableGains;
-
   // The old-regime basic exemption rises for senior/super-senior citizens, but the
   // higher exemption is available only to *resident* individuals — a non-resident
   // of any age gets the ordinary exemption. So pick the age-banded slab set only
   // for residents; NRIs always use the default slabs.
   const slabs = isResident ? slabsForAge(regimeCfg, age) : regimeCfg.slabs;
+
+  // A resident whose slab-rate income does not use up the basic exemption (the
+  // nil-rate leading slab band) may set the unused portion against special-rate
+  // capital gains — provisos to §111A(1)/§112(2)/§112A(4). The band comes from
+  // the applicable slab set (so senior/super-senior uplifts flow through). NRIs
+  // and anyone whose normal income already exhausts the band get no adjustment.
+  const basicExemption = slabs[0]?.rate === 0 ? (slabs[0].upTo ?? 0) : 0;
+  const unusedBasicExemption = isResident
+    ? Math.max(0, basicExemption - taxableNormal)
+    : 0;
+
+  const cg = computeCapitalGains(
+    ret.capitalGains,
+    config.capitalGains,
+    unusedBasicExemption,
+  );
+  const totalIncome = taxableNormal + cg.taxableGains;
 
   const normalTax = slabTax(taxableNormal, slabs);
   const specialTax = cg.tax;

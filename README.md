@@ -71,15 +71,11 @@ These are deliberate simplifications, called out so you know what to double-chec
    uploading, download the current schema from the portal into `src/itr/schema/`,
    pass it to `validateItrJson`, and reconcile field names. Always test-upload to the
    portal's offline utility first.
-2. **Basic-exemption shortfall on capital gains not applied.** A resident whose
-   normal income is below the basic exemption can set the unused exemption against
-   special-rate capital gains. The engine does not yet model this, so it may overstate
-   tax for low-income-plus-capital-gains cases.
-3. **Surcharge cap on 111A/112A gains.** Surcharge on these gains is separately capped
+2. **Surcharge cap on 111A/112A gains.** Surcharge on these gains is separately capped
    at 15%; only the whole-return new-regime 25% cap is modelled so far.
-4. **Capital-loss set-off / carry-forward** across heads and years is not modelled;
+3. **Capital-loss set-off / carry-forward** across heads and years is not modelled;
    a loss-making bucket is floored at zero.
-5. **No automated imports.** Form-16 / AIS / broker figures are entered manually —
+4. **No automated imports.** Form-16 / AIS / broker figures are entered manually —
    there is no import. Exempt allowances (HRA, LTA) are user-provided too, though the
    salary flow now surfaces an HRA exemption calculator (`src/ui/helpers/hra.ts`) that
    works out the tax-free HRA slice from basic pay, HRA received, rent and metro flag;
