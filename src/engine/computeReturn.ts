@@ -1,6 +1,7 @@
 import type { Regime, TaxConfig } from "../config/types";
 import { getConfig } from "../config";
 import type { TaxReturn } from "../model/return";
+import { ageAtFinancialYearEnd, slabsForAge } from "./age";
 import { computeCapitalGains, type CapitalGainsResult } from "./capitalGains";
 import { computeCess } from "./cess";
 import { totalChapterVIA } from "./deductions";
@@ -81,7 +82,15 @@ function computeRegime(
   const cg = computeCapitalGains(ret.capitalGains, config.capitalGains);
   const totalIncome = taxableNormal + cg.taxableGains;
 
-  const normalTax = slabTax(taxableNormal, regimeCfg.slabs);
+  // Old-regime basic exemption rises for senior/super-senior citizens, so pick
+  // the slab set matching the taxpayer's age at the end of the financial year.
+  const age = ageAtFinancialYearEnd(
+    ret.personal.dateOfBirth,
+    config.financialYear,
+  );
+  const slabs = slabsForAge(regimeCfg, age);
+
+  const normalTax = slabTax(taxableNormal, slabs);
   const specialTax = cg.tax;
 
   // 87A rebate applies only against normal (slab) tax, never against special-rate
@@ -101,7 +110,7 @@ function computeRegime(
 
   const taxAfterRebate = normalTaxAfterRebate + specialTax;
   const surcharge = computeSurcharge(taxAfterRebate, totalIncome, regimeCfg, (inc) =>
-    slabTax(inc, regimeCfg.slabs),
+    slabTax(inc, slabs),
   );
   const cess = computeCess(taxAfterRebate + surcharge, config.cessRate);
   const totalLiability = roundToTen(taxAfterRebate + surcharge + cess);

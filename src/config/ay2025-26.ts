@@ -42,6 +42,27 @@ export const AY_2025_26: TaxConfig = {
       { upTo: 1000000, rate: 0.2 },
       { upTo: null, rate: 0.3 },
     ],
+    seniorSlabs: [
+      // Senior citizen (age 60–80): basic exemption ₹3,00,000.
+      {
+        minAge: 60,
+        slabs: [
+          { upTo: 300000, rate: 0 },
+          { upTo: 500000, rate: 0.05 },
+          { upTo: 1000000, rate: 0.2 },
+          { upTo: null, rate: 0.3 },
+        ],
+      },
+      // Super-senior citizen (age 80+): basic exemption ₹5,00,000 (no 5% band).
+      {
+        minAge: 80,
+        slabs: [
+          { upTo: 500000, rate: 0 },
+          { upTo: 1000000, rate: 0.2 },
+          { upTo: null, rate: 0.3 },
+        ],
+      },
+    ],
     standardDeduction: 50000,
     rebate: { totalIncomeLimit: 500000, maxRebate: 12500 },
     surchargeBands: [

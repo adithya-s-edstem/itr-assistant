@@ -16,6 +16,19 @@ export interface Slab {
   rate: number;
 }
 
+/**
+ * An age-banded slab override. Old-regime basic exemption rises with age:
+ * senior citizens and super-seniors get a higher nil band. A taxpayer whose age
+ * (at the end of the financial year) is at least `minAge` uses `slabs` instead
+ * of the regime's default `slabs`.
+ */
+export interface AgeSlabs {
+  /** Minimum age (completed years) to qualify for this slab set. */
+  minAge: number;
+  /** Slabs to apply for taxpayers meeting `minAge`. */
+  slabs: Slab[];
+}
+
 /** A surcharge band applied on tax when total income exceeds a threshold. */
 export interface SurchargeBand {
   /** Income strictly above this amount attracts `rate`. */
@@ -50,6 +63,12 @@ export interface CapitalGainsConfig {
 /** Full configuration for one regime within one assessment year. */
 export interface RegimeConfig {
   slabs: Slab[];
+  /**
+   * Age-banded slab overrides, ordered ascending by `minAge`. Used by the old
+   * regime to give senior (age ≥ 60) and super-senior (age ≥ 80) citizens a
+   * higher basic exemption. Omitted where age makes no difference (new regime).
+   */
+  seniorSlabs?: AgeSlabs[];
   /** Standard deduction against salary income. */
   standardDeduction: number;
   rebate: RebateConfig;
