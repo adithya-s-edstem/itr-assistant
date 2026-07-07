@@ -1,6 +1,7 @@
 import type { Regime, TaxConfig } from "../config/types";
 import { getConfig } from "../config";
 import type { TaxReturn } from "../model/return";
+import { ageForFinancialYear, slabsForAge } from "./age";
 import { computeCapitalGains, type CapitalGainsResult } from "./capitalGains";
 import { computeCess } from "./cess";
 import { totalChapterVIA } from "./deductions";
@@ -81,14 +82,24 @@ function computeRegime(
   const cg = computeCapitalGains(ret.capitalGains, config.capitalGains);
   const totalIncome = taxableNormal + cg.taxableGains;
 
-  const normalTax = slabTax(taxableNormal, regimeCfg.slabs);
+  // An RNOR (resident but not ordinarily resident) is still a resident; only a
+  // non-resident (NRI) is denied resident-only benefits (87A rebate below, and the
+  // senior/super-senior basic-exemption bands here).
+  const isResident = ret.personal.residentialStatus !== "NRI";
+
+  // The old-regime basic exemption rises for senior/super-senior citizens, but the
+  // higher exemption is available only to *resident* individuals — a non-resident
+  // of any age gets the ordinary exemption. So pick the age-banded slab set only
+  // for residents; NRIs always use the default slabs.
+  const age = ageForFinancialYear(ret.personal.dateOfBirth, config.financialYear);
+  const slabs = isResident ? slabsForAge(regimeCfg, age) : regimeCfg.slabs;
+
+  const normalTax = slabTax(taxableNormal, slabs);
   const specialTax = cg.tax;
 
   // 87A rebate applies only against normal (slab) tax, never against special-rate
   // capital-gains tax. Rebate and marginal relief are mutually exclusive, and both
-  // are available only to resident individuals. An RNOR (resident but not ordinarily
-  // resident) is still a resident and qualifies; only a non-resident (NRI) is denied.
-  const isResident = ret.personal.residentialStatus !== "NRI";
+  // are available only to resident individuals.
   const rebate = rebate87A(totalIncome, normalTax, regimeCfg.rebate, isResident);
   const marginalRelief = rebateMarginalRelief(
     totalIncome,
@@ -101,7 +112,7 @@ function computeRegime(
 
   const taxAfterRebate = normalTaxAfterRebate + specialTax;
   const surcharge = computeSurcharge(taxAfterRebate, totalIncome, regimeCfg, (inc) =>
-    slabTax(inc, regimeCfg.slabs),
+    slabTax(inc, slabs),
   );
   const cess = computeCess(taxAfterRebate + surcharge, config.cessRate);
   const totalLiability = roundToTen(taxAfterRebate + surcharge + cess);

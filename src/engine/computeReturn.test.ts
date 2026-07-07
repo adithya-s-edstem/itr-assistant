@@ -101,6 +101,87 @@ describe("computeReturn — 87A rebate denied to non-residents", () => {
   });
 });
 
+describe("computeReturn — senior / super-senior basic exemption (old regime)", () => {
+  /** Old-regime return earning `income` purely from other sources (no std deduction). */
+  function seniorReturn(
+    ay: AssessmentYear,
+    dateOfBirth: string,
+    income: number,
+  ): TaxReturn {
+    const r = emptyReturn(ay);
+    r.personal.dateOfBirth = dateOfBirth;
+    r.otherSources.other = income;
+    return r;
+  }
+
+  it("raises the basic exemption to ₹3L for a senior citizen (age 65) at ₹10L", () => {
+    // FY 2024-25 ends 31-Mar-2025; born 01-Jan-1960 → age 65 (senior). Income 10L is
+    // above the ₹5L rebate limit, so 87A does not mask the exemption difference.
+    // Senior slabs: 0-3L nil; 3-5L @5% = 10,000; 5-10L @20% = 1,00,000 → 1,10,000.
+    // + 4% cess = 1,14,400.
+    const c = computeReturn(seniorReturn("2025-26", "1960-01-01", 1000000));
+    expect(c.old.income.taxableNormal).toBe(1000000);
+    expect(c.old.tax.slabTax).toBe(110000);
+    expect(c.old.tax.rebate87A).toBe(0);
+    expect(c.old.tax.totalLiability).toBe(114400);
+  });
+
+  it("raises the basic exemption to ₹5L for a super-senior (age 82) at ₹10L", () => {
+    // Born 01-Jan-1943 → age 82 (super-senior). Super-senior slabs: 0-5L nil;
+    // 5-10L @20% = 1,00,000 → 1,00,000. + 4% cess = 1,04,000.
+    const c = computeReturn(seniorReturn("2025-26", "1943-01-01", 1000000));
+    expect(c.old.income.taxableNormal).toBe(1000000);
+    expect(c.old.tax.slabTax).toBe(100000);
+    expect(c.old.tax.totalLiability).toBe(104000);
+  });
+
+  it("still uses the ₹2.5L exemption for a non-senior (age 59) at ₹10L", () => {
+    // Born 01-Jan-1966 → age 59 on 31-Mar-2025, just under the senior threshold.
+    // Default slabs: 2.5-5L @5% = 12,500; 5-10L @20% = 1,00,000 → 1,12,500.
+    // + 4% cess = 1,17,000.
+    const c = computeReturn(seniorReturn("2025-26", "1966-01-01", 1000000));
+    expect(c.old.tax.slabTax).toBe(112500);
+    expect(c.old.tax.totalLiability).toBe(117000);
+  });
+
+  it("charges nil to a senior at ₹2.9L and a super-senior at ₹4.5L (issue cases)", () => {
+    // Senior (age 65) at 2.9L: below the ₹3L exemption → nil slab tax outright.
+    const senior = computeReturn(seniorReturn("2025-26", "1960-01-01", 290000));
+    expect(senior.old.tax.slabTax).toBe(0);
+    expect(senior.old.tax.totalLiability).toBe(0);
+    // Super-senior (age 82) at 4.5L: below the ₹5L exemption → nil slab tax outright.
+    const superSenior = computeReturn(seniorReturn("2025-26", "1943-01-01", 450000));
+    expect(superSenior.old.tax.slabTax).toBe(0);
+    expect(superSenior.old.tax.totalLiability).toBe(0);
+  });
+
+  it("denies the senior exemption to a non-resident (NRI) senior citizen", () => {
+    // The higher senior exemption is resident-only. An NRI aged 65 gets the
+    // ordinary ₹2.5L exemption, not ₹3L: default slabs → 1,12,500 slab tax, no
+    // 87A (NRI + income above ₹5L) → +4% cess = 1,17,000 — same as a non-senior.
+    const r = seniorReturn("2025-26", "1960-01-01", 1000000);
+    r.personal.residentialStatus = "NRI";
+    const c = computeReturn(r);
+    expect(c.old.tax.slabTax).toBe(112500);
+    expect(c.old.tax.rebate87A).toBe(0);
+    expect(c.old.tax.totalLiability).toBe(117000);
+  });
+
+  it("does not extend the senior exemption to the new regime", () => {
+    // The new regime gives no age-based exemption bump. A super-senior at ₹10L is
+    // taxed on the standard new-regime slabs like anyone else.
+    const c = computeReturn(seniorReturn("2026-27", "1943-01-01", 1000000));
+    // New slabs: 4-8L @5% = 20,000; 8-10L @10% = 20,000 → 40,000 slab tax.
+    expect(c.new.tax.slabTax).toBe(40000);
+  });
+
+  it("falls back to default slabs when the date of birth is blank", () => {
+    // A blank DOB (unfinished return) must not crash and must use default slabs.
+    const c = computeReturn(seniorReturn("2025-26", "", 1000000));
+    expect(c.old.tax.slabTax).toBe(112500);
+  });
+});
+
 describe("computeReturn — regime recommendation with deductions", () => {
   it("prefers old regime when large deductions outweigh new-regime slabs", () => {
     const r = emptyReturn("2026-27");
