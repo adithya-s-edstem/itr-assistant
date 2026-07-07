@@ -1,4 +1,4 @@
-import type { CapitalGainsResult } from "./capitalGains";
+import type { CapitalGainsResult, SpecialRateLot } from "./capitalGains";
 import type { RegimeConfig, SurchargeBand } from "../config/types";
 
 /** Highest surcharge rate whose income threshold is crossed, honoring the cap. */
@@ -34,22 +34,32 @@ export function surchargeRate(
  *
  *   relief = (taxActual + surcharge) - (taxAtThreshold + (income - threshold))
  *
- * The tax valued at the crossed threshold includes ALL the special-rate
- * capital-gains tax (111A + 112A + 112), because that tax is present regardless
- * of the normal-income level; its surcharge at the threshold uses the SAME
- * two-pool split, at the band just below the threshold. `normalTaxAfterRebate` is
- * the slab tax after 87A rebate at the actual income; `slabTaxAt` returns the slab
- * tax at any income. The slab tax at the crossed threshold is valued on
- * `min(taxableNormal, threshold)`, NOT on the full threshold: when capital gains
- * (not slab income) are what pushes total income across the threshold, the
- * taxpayer's actual slab income is below the threshold, so charging slab tax on
- * the whole threshold would invent phantom slab tax and wrongly deny marginal
- * relief. Returned value is the net surcharge after relief.
+ * The tax valued at the crossed threshold reflects a taxpayer whose total income
+ * is *exactly* the threshold, so both the slab income and the capital gains are
+ * peeled back to what fits under it:
+ *
+ *  - Slab tax is valued on `min(taxableNormal, threshold)`, NOT on the full
+ *    threshold: when capital gains (not slab income) push total income across the
+ *    threshold, the taxpayer's actual slab income is below it, so charging slab tax
+ *    on the whole threshold would invent phantom slab tax and wrongly deny relief.
+ *  - Capital-gains tax is peeled by the CG income that sits *above* the threshold
+ *    (`totalCg - min(totalCg, threshold - taxableNormal)`), valued at the marginal
+ *    CG rate — highest-rate lots first, matching the set-off convention and most
+ *    beneficial to the taxpayer. Without this, the full CG tax cancels between the
+ *    actual tax and the threshold baseline, so the incremental tax on the
+ *    above-threshold CG is never credited and the surcharge is over-charged (#48).
+ *
+ * The surcharge at the threshold uses the SAME two-pool split (capped 111A/112A vs.
+ * normal slab + 112) at the band just below the threshold, on the peeled figures.
+ * `normalTaxAfterRebate` is the slab tax after 87A rebate at the actual income;
+ * `slabTaxAt` returns the slab tax at any income. Returned value is the net
+ * surcharge after relief.
  */
 export function computeSurcharge(
   normalTaxAfterRebate: number,
   taxableNormal: number,
   cgBreakdown: CapitalGainsResult["breakdown"],
+  cgLots: SpecialRateLot[],
   totalIncome: number,
   cfg: RegimeConfig,
   slabTaxAt: (income: number) => number,
@@ -88,15 +98,37 @@ export function computeSurcharge(
   const lowerNormalRate = surchargeRate(threshold, lowerBands, cfg.surchargeCap);
   const lowerCappedRate = surchargeRate(threshold, lowerBands, cfg.cgSurchargeCap);
 
+  // Peel the CG that sits above the threshold back off the baseline so it reflects
+  // a taxpayer at exactly the threshold. Slab income fills the bottom of total
+  // income; CG stacks on top. The CG that fits under the threshold is the room left
+  // by the (capped) slab income; anything beyond it is peeled, highest-rate lots
+  // first (most beneficial to the taxpayer, matching the set-off convention). The
+  // basic-exemption band is a nil-rate slab at the bottom, so it cancels between the
+  // actual and threshold baselines — the peeled top slice is at the lot's full rate.
+  const cgRoomUnderThreshold = Math.max(0, threshold - taxableNormal);
+  const totalCgIncome = cgLots.reduce((sum, lot) => sum + lot.income, 0);
+  let toPeel = totalCgIncome - Math.min(totalCgIncome, cgRoomUnderThreshold);
+  let peeledCappedTax = 0;
+  let peeledNormalCgTax = 0;
+  for (const lot of [...cgLots].sort((a, b) => b.rate - a.rate)) {
+    if (toPeel <= 0) break;
+    const slice = Math.min(lot.income, toPeel);
+    toPeel -= slice;
+    if (lot.capped) peeledCappedTax += slice * lot.rate;
+    else peeledNormalCgTax += slice * lot.rate;
+  }
+  const cappedCgTaxAtThreshold = Math.max(0, cappedCgTax - peeledCappedTax);
+  const ltcg112AtThreshold = Math.max(0, cgBreakdown.ltcg112 - peeledNormalCgTax);
+
   // Normal tax at the threshold, valued on the taxpayer's actual slab income
   // capped at the threshold (see the doc comment — when CG crosses the threshold,
   // slab income is below it and slabTaxAt(threshold) would be phantom tax), plus
-  // the LTCG-112 tax, which is present regardless of the normal-income level.
+  // the LTCG-112 tax that survives the peel-back above.
   const normalPoolAtThreshold =
-    slabTaxAt(Math.min(taxableNormal, threshold)) + cgBreakdown.ltcg112;
+    slabTaxAt(Math.min(taxableNormal, threshold)) + ltcg112AtThreshold;
   const surchargeAtThreshold =
-    normalPoolAtThreshold * lowerNormalRate + cappedCgTax * lowerCappedRate;
-  const taxAtThreshold = normalPoolAtThreshold + cappedCgTax;
+    normalPoolAtThreshold * lowerNormalRate + cappedCgTaxAtThreshold * lowerCappedRate;
+  const taxAtThreshold = normalPoolAtThreshold + cappedCgTaxAtThreshold;
   const totalAtThreshold = taxAtThreshold + surchargeAtThreshold;
 
   const relief = taxActual + grossSurcharge - (totalAtThreshold + excessIncome);

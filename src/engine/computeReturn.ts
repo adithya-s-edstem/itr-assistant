@@ -199,6 +199,7 @@ function computeRegime(
     normalTaxAfterRebate,
     taxableNormal,
     cg.breakdown,
+    cg.specialRateLots,
     totalIncome,
     regimeCfg,
     (inc) => slabTax(inc, slabs),

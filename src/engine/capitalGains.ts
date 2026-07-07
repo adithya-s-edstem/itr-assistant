@@ -1,6 +1,20 @@
 import type { CapitalGainsConfig } from "../config/types";
 import type { CapitalGainEntry, CapitalLossCarryForward } from "../model/return";
 
+/**
+ * A surviving special-rate gain slice (post set-off + 112A exemption), exposed for
+ * the surcharge marginal-relief baseline. `income` is the taxable gain that feeds
+ * total income; `rate` its special rate; `capped` whether it is subject to the 15%
+ * CG surcharge cap (i.e. §111A / §112A, not §112). The basic-exemption band (a
+ * nil-rate slab at the bottom of income) is NOT reflected here — it cancels between
+ * the actual and threshold baselines, so the marginal (top) slice is at full rate.
+ */
+export interface SpecialRateLot {
+  income: number;
+  rate: number;
+  capped: boolean;
+}
+
 export interface CapitalGainsResult {
   /** Net capital gains included in total income (after set-off + 112A exemption). */
   taxableGains: number;
@@ -11,6 +25,8 @@ export interface CapitalGainsResult {
     ltcg112A: number;
     ltcg112: number;
   };
+  /** Surviving special-rate gain slices, for the surcharge marginal-relief baseline. */
+  specialRateLots: SpecialRateLot[];
   /**
    * Capital losses left unabsorbed after this year's set-off, to carry forward to
    * future years (whole INR, positive). `shortTerm` = §111A losses; `longTerm` =
@@ -160,6 +176,15 @@ export function computeCapitalGains(
       ltcg112A: sectionTax["112A"],
       ltcg112: sectionTax["112"],
     },
+    // Surviving gain lots (§112A exemption + set-off applied). §111A and §112A are
+    // capped-pool (15% surcharge cap); §112 follows the normal pool.
+    specialRateLots: lots
+      .filter((lot) => lot.amount > 0)
+      .map((lot) => ({
+        income: lot.amount,
+        rate: lot.rate,
+        capped: lot.section !== "112",
+      })),
     carryForward: {
       shortTerm: stcUnabsorbed + bfStcUnabsorbed,
       longTerm: ltcUnabsorbed + bfLtcUnabsorbed,
