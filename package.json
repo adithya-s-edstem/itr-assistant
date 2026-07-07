@@ -1,7 +1,7 @@
 {
   "name": "itr-assistant",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.4",
   "type": "module",
   "description": "Local, offline Indian ITR filing assistant — computes tax (old vs new regime), picks the ITR form, and generates the e-filing JSON.",
   "scripts": {
