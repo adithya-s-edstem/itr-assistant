@@ -1,49 +1,56 @@
 import { describe, expect, it } from "vitest";
 import {
-  ageAtFinancialYearEnd,
+  ageForFinancialYear,
   ageOn,
-  financialYearEnd,
+  assessmentYearStart,
   slabsForAge,
 } from "./age";
 import { AY_2025_26 } from "../config/ay2025-26";
 
 describe("ageOn", () => {
   it("counts completed years when the birthday has passed", () => {
-    // Born 15-Jan-1960, measured 31-Mar-2025 → 65th birthday already passed.
-    expect(ageOn("1960-01-15", "2025-03-31")).toBe(65);
+    // Born 15-Jan-1960, measured 01-Apr-2025 → 65th birthday already passed.
+    expect(ageOn("1960-01-15", "2025-04-01")).toBe(65);
   });
 
   it("does not count the current year before the birthday", () => {
-    // Born 15-Jun-1960, measured 31-Mar-2025 → still 64 (turns 65 in June).
-    expect(ageOn("1960-06-15", "2025-03-31")).toBe(64);
+    // Born 15-Jun-1960, measured 01-Apr-2025 → still 64 (turns 65 in June).
+    expect(ageOn("1960-06-15", "2025-04-01")).toBe(64);
   });
 
-  it("treats a 31-Mar birthday as attained on 31 March", () => {
-    expect(ageOn("1965-03-31", "2025-03-31")).toBe(60);
-  });
-
-  it("treats a 1-Apr birthday as not yet attained on 31 March", () => {
-    // Turns 60 on 1-Apr-2025, which falls in the *next* financial year.
-    expect(ageOn("1965-04-01", "2025-03-31")).toBe(59);
+  it("counts the year on the exact birthday", () => {
+    expect(ageOn("1965-04-01", "2025-04-01")).toBe(60);
   });
 });
 
-describe("financialYearEnd", () => {
-  it("returns the following 31 March", () => {
-    expect(financialYearEnd("2024-25")).toBe("2025-03-31");
-    expect(financialYearEnd("2025-26")).toBe("2026-03-31");
+describe("assessmentYearStart", () => {
+  it("returns 1 April of the assessment year", () => {
+    // FY 2024-25 → AY 2025-26 begins 01-Apr-2025.
+    expect(assessmentYearStart("2024-25")).toBe("2025-04-01");
+    expect(assessmentYearStart("2025-26")).toBe("2026-04-01");
   });
 });
 
-describe("ageAtFinancialYearEnd", () => {
-  it("measures age at the end of the financial year", () => {
-    // FY 2024-25 ends 31-Mar-2025; born 01-Jan-1960 → 65.
-    expect(ageAtFinancialYearEnd("1960-01-01", "2024-25")).toBe(65);
+describe("ageForFinancialYear", () => {
+  it("measures age as on 1 April of the assessment year", () => {
+    // FY 2024-25; born 01-Jan-1960 → 65 on 01-Apr-2025.
+    expect(ageForFinancialYear("1960-01-01", "2024-25")).toBe(65);
+  });
+
+  it("treats a 1-April birthday as senior (CBDT Circular 28/2016)", () => {
+    // Born 01-Apr-1965: deemed to attain 60 on the preceding 31-Mar-2025, so a
+    // senior for FY 2024-25. Measured at 01-Apr-2025 → exactly 60.
+    expect(ageForFinancialYear("1965-04-01", "2024-25")).toBe(60);
+  });
+
+  it("does not treat a 2-April birthday as senior for that year", () => {
+    // Born 02-Apr-1965 turns 60 on 02-Apr-2025, in the *next* previous year.
+    expect(ageForFinancialYear("1965-04-02", "2024-25")).toBe(59);
   });
 
   it("returns null when the date of birth is missing or malformed", () => {
-    expect(ageAtFinancialYearEnd("", "2024-25")).toBeNull();
-    expect(ageAtFinancialYearEnd("1960", "2024-25")).toBeNull();
+    expect(ageForFinancialYear("", "2024-25")).toBeNull();
+    expect(ageForFinancialYear("1960", "2024-25")).toBeNull();
   });
 });
 

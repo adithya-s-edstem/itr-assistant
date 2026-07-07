@@ -155,6 +155,18 @@ describe("computeReturn — senior / super-senior basic exemption (old regime)",
     expect(superSenior.old.tax.totalLiability).toBe(0);
   });
 
+  it("denies the senior exemption to a non-resident (NRI) senior citizen", () => {
+    // The higher senior exemption is resident-only. An NRI aged 65 gets the
+    // ordinary ₹2.5L exemption, not ₹3L: default slabs → 1,12,500 slab tax, no
+    // 87A (NRI + income above ₹5L) → +4% cess = 1,17,000 — same as a non-senior.
+    const r = seniorReturn("2025-26", "1960-01-01", 1000000);
+    r.personal.residentialStatus = "NRI";
+    const c = computeReturn(r);
+    expect(c.old.tax.slabTax).toBe(112500);
+    expect(c.old.tax.rebate87A).toBe(0);
+    expect(c.old.tax.totalLiability).toBe(117000);
+  });
+
   it("does not extend the senior exemption to the new regime", () => {
     // The new regime gives no age-based exemption bump. A super-senior at ₹10L is
     // taxed on the standard new-regime slabs like anyone else.

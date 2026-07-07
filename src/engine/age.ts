@@ -1,11 +1,13 @@
-import type { AgeSlabs, RegimeConfig, Slab } from "../config/types";
+import type { RegimeConfig, Slab } from "../config/types";
 
 /**
  * Age derivation, kept pure and framework-free like the rest of the engine.
  *
- * A taxpayer's age for slab purposes is measured at the end of the financial
- * year (31 March). Under the old regime this decides the basic-exemption band:
+ * Under the old regime a taxpayer's age decides the basic-exemption band:
  * senior citizens (age ≥ 60) and super-seniors (age ≥ 80) get a higher nil band.
+ * Age is measured as on the first day of the assessment year (1 April) — see
+ * `ageForFinancialYear` for why that date, and note the higher exemption is
+ * available only to *resident* individuals (enforced by the caller).
  */
 
 /** Completed years of age on `onDate`. Both dates are ISO `yyyy-mm-dd`. */
@@ -18,24 +20,30 @@ export function ageOn(dateOfBirth: string, onDate: string): number {
 }
 
 /**
- * Last day of a financial year written as "YYYY-YY" (e.g. "2024-25") → the ISO
- * date of the following 31 March ("2025-03-31").
+ * First day of the assessment year for a financial year written "YYYY-YY"
+ * (e.g. "2024-25") → the following 1 April ("2025-04-01").
  */
-export function financialYearEnd(financialYear: string): string {
+export function assessmentYearStart(financialYear: string): string {
   const startYear = Number(financialYear.split("-")[0]);
-  return `${startYear + 1}-03-31`;
+  return `${startYear + 1}-04-01`;
 }
 
 /**
- * Age at the end of the given financial year, or `null` when the date of birth
- * is missing/malformed (blank return) — callers then fall back to default slabs.
+ * Age used for old-regime slab selection, or `null` when the date of birth is
+ * missing/malformed (blank return) — callers then fall back to default slabs.
+ *
+ * Age is measured as on 1 April of the assessment year (the day after the
+ * financial year ends). This captures everyone who attains the age at any time
+ * during the previous year, and honours CBDT Circular 28/2016: a person born on
+ * 1 April is deemed to attain that age on the preceding 31 March, so they are
+ * already that age on 1 April.
  */
-export function ageAtFinancialYearEnd(
+export function ageForFinancialYear(
   dateOfBirth: string,
   financialYear: string,
 ): number | null {
   if (!dateOfBirth || dateOfBirth.split("-").length !== 3) return null;
-  return ageOn(dateOfBirth, financialYearEnd(financialYear));
+  return ageOn(dateOfBirth, assessmentYearStart(financialYear));
 }
 
 /**
@@ -43,14 +51,11 @@ export function ageAtFinancialYearEnd(
  * `seniorSlabs` band they qualify for, else the regime's default `slabs`.
  * A `null` age (unknown DOB) always uses the default slabs.
  */
-export function slabsForAge(
-  regimeCfg: RegimeConfig,
-  age: number | null,
-): Slab[] {
+export function slabsForAge(regimeCfg: RegimeConfig, age: number | null): Slab[] {
   if (age === null || !regimeCfg.seniorSlabs) return regimeCfg.slabs;
   let chosen = regimeCfg.slabs;
   let bestMinAge = -1;
-  for (const band of regimeCfg.seniorSlabs as AgeSlabs[]) {
+  for (const band of regimeCfg.seniorSlabs) {
     if (age >= band.minAge && band.minAge > bestMinAge) {
       chosen = band.slabs;
       bestMinAge = band.minAge;
