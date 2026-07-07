@@ -8,6 +8,15 @@ picks the correct **ITR form**, and generates the **ITR JSON** you upload manual
 Everything runs in your browser. Your financial data is stored locally (IndexedDB)
 and **never leaves your device** — there is no server and no account.
 
+The persisted return is **encrypted at rest** (AES-256-GCM) rather than stored in
+plaintext. By default the app uses a per-install random key kept in a separate
+browser storage area, which keeps your PAN/DOB/income out of the IndexedDB store and
+defeats casual inspection, but does **not** protect against someone who can read your
+entire browser profile. For real protection on a shared machine, an opt-in passphrase
+(PBKDF2-derived key, never stored) can be supplied via `setStoragePassphrase()`; the
+in-app prompt for it is not built yet. See the threat-model note in
+`src/store/idbStorage.ts`.
+
 > **This tool prepares a return; it does not file it.** Submission and e-verification
 > (Aadhaar OTP / EVC) happen on the government portal. It is an aid, not a substitute
 > for professional advice on complex cases.
